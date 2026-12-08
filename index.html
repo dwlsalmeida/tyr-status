@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tyr landing order</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;600&family=Source+Sans+3:wght@400&display=swap">
+<style>
+
+  :root {
+    --ink: #0D0D0D; --muted: #5F5F5F; --faint: #8F8F8F; --line: #BDBDBD; --alt: #F4F4F4; --paper: #FFFFFF;
+
+    --hover: rgb(13 13 13 / 0.04); --sel: rgb(13 13 13 / 0.08);
+    --font-title: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+    --font-text: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: Menlo, "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  :root, :root[data-theme="dark"] { color-scheme: light; }
+
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-text); font-size: 15px; line-height: 1.45; }
+
+  [hidden] { display: none !important; }
+  .page {
+
+    max-width: calc(1240px + var(--rail-w, 0px)); margin: 0 auto; padding-block: 20px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; gap: 14px;
+    container-type: inline-size;
+  }
+  .page :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  code, .code { font-family: var(--font-mono); font-size: 0.9em; font-weight: 500; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .chip.chip-nova { color: var(--muted); background: transparent; border-color: var(--line); }
+  .chip.chip-guess { color: var(--ink); background: transparent; border: 1.5px dashed var(--muted); }
+
+  .disclaimer { margin: 0; font-family: var(--font-text); font-size: 15px; font-weight: 400; color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .legend .key { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px; font-family: var(--font-title); font-size: 12.5px; font-weight: 400; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { padding: 5px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-family: var(--font-title); font-size: 13px; font-weight: 400; cursor: pointer; }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+
+  .chip { padding: 2px 9px; border: 1.5px solid transparent; border-radius: 5px; font: inherit; font-family: var(--font-title); font-size: 12px; font-weight: 400; line-height: 1.45; white-space: nowrap; }
+  .chip-done { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .chip-ok { color: var(--paper); background: var(--muted); border-color: var(--muted); }
+  .chip-review { color: var(--ink); background: var(--paper); border-color: var(--ink); }
+  .chip-respin { color: var(--ink); background: var(--line); border-color: var(--ink); }
+
+  .plan { margin: 0; min-width: 0; }
+  .scroll { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .plan-grid { --label-w: 330px; display: grid; grid-template-columns: calc(var(--label-w) + var(--rail-w, 0px)) minmax(620px, 1fr); min-width: calc(var(--label-w) + var(--rail-w, 0px) + 620px); }
+  .pl-labels { position: sticky; left: 0; z-index: 1; background: var(--paper); border-right: 1px solid var(--line); min-width: 0; }
+
+  .pl-rail { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .pl-rail-line { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .pl-rail-head, .pl-rail-start { fill: var(--ink); }
+  .pl-rail .pl-rail-done { stroke: var(--faint); stroke-dasharray: 3 3; }
+  .pl-rail .pl-rail-head.pl-rail-done, .pl-rail .pl-rail-start.pl-rail-done { fill: var(--faint); stroke: none; }
+  .pl-rail-hot .pl-rail-line { stroke-width: 3; }
+  .pl-rail-hit { stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: pointer; }
+  .pl-rail .is-dim { opacity: 0.22; }
+  .pl-rail .pl-rail-drive { stroke-width: 3.5; }
+  .pl-chart { min-width: 0; }
+  .pl-chart svg { display: block; }
+  .pl-gap { box-sizing: border-box; border-top: 1px solid var(--line); background: var(--alt); }
+  .pl-gapband { fill: var(--alt); }
+  .pl-label { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 12px 0 calc(12px + var(--rail-w, 0px)); box-sizing: border-box; border-top: 1px solid var(--line); min-width: 0; cursor: pointer; }
+  .pl-label:hover { background: var(--hover); }
+  .pl-label.is-sel { background: var(--sel); }
+
+  .pl-label.pl-path-up { background: var(--alt); }
+  .pl-label.pl-path-self { box-shadow: inset 0 0 0 2px var(--ink); }
+  .subject { font-family: var(--font-title); font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  a.subject:hover { text-decoration-color: currentColor; }
+  .pl-meta { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+  .ver { color: var(--ink); }
+  .pl-after { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+  .pl-after .pl-dep { color: var(--ink); }
+
+  .pl-extra { display: none; }
+  .pl-extra.is-on { display: inline; }
+  .pl-extra .pl-arrow { stroke-width: 2; }
+  .pl-halo { fill: none; stroke: var(--paper); stroke-width: 7; stroke-linejoin: round; }
+
+  .pl-hatch { fill: url(#pl-hatch); pointer-events: none; }
+  .pl-hatch-bg { fill: var(--paper); }
+  .pl-hatch-line { stroke: var(--muted); stroke-width: 1; }
+  .is-dim { opacity: 0.22; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pl-label, .pl-row, .pl-marks, .pl-link, .pl-rail-line, .pl-rail-head, .pl-rail-start { transition: opacity 0.15s ease-out; }
+  }
+
+  .pl-guess .pl-seg { fill-opacity: 0.4; stroke-dasharray: 2 3; }
+  .pl-guess .pl-merge, .pl-guess .pl-merge-late { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 2; }
+  .pl-gridline, .pl-rowline { stroke: var(--line); stroke-width: 1; }
+  .pl-axis { fill: var(--ink); font-family: var(--font-title); font-size: 12px; font-weight: 400; }
+  .pl-rc { fill: var(--muted); font-family: var(--font-title); font-size: 11px; font-weight: 400; }
+  .pl-hit { fill: transparent; cursor: pointer; }
+  .pl-row.is-sel .pl-hit { fill: var(--sel); }
+  .pl-past { stroke: var(--muted); stroke-width: 3; stroke-linecap: round; }
+  .pl-pasthit { stroke: transparent; stroke-width: 14; }
+  .pl-dot { fill: var(--muted); }
+  .pl-note { fill: var(--muted); font-family: var(--font-text); font-size: 11.5px; }
+
+  .pl-seg { stroke-width: 1.5; }
+  .pl-seg-review { fill: var(--paper); stroke: var(--ink); }
+  .pl-seg-respin, .pl-seg-write, .pl-seg-post { fill: var(--line); stroke: var(--ink); }
+  .pl-seg-wait { fill: var(--alt); stroke: var(--line); stroke-dasharray: 4 3; }
+  .pl-seg-slip { fill: var(--alt); stroke: var(--muted); stroke-dasharray: 2 2; }
+  .pl-seglabel { font-family: var(--font-title); font-size: 11px; font-weight: 400; pointer-events: none; }
+  .pl-seglabel .pl-code, .pl-code { font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+  .pl-t-review, .pl-t-respin, .pl-t-write, .pl-t-post { fill: var(--ink); }
+  .pl-t-wait, .pl-t-slip { fill: var(--muted); }
+  .pl-conn { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .pl-arrive { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+  .pl-idle { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+
+  .pl-tag, .pl-note, .pl-linelabel, .pl-rc { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+
+  .pl-merge, .pl-merge-late { fill: var(--paper); stroke: var(--ink); stroke-width: 1.75; }
+  .pl-merged { fill: var(--ink); }
+  .pl-mergehit { fill: transparent; }
+
+  .pl-drag { cursor: grab; touch-action: none; }
+  .page.is-dragging, .page.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+  .pl-tag { font-family: var(--font-title); font-size: 11.5px; font-weight: 400; }
+  .pl-tag-ok { fill: var(--ink); }
+  .pl-tag-late { fill: var(--muted); }
+  .pl-arrow { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .pl-arrowhit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; }
+  .pl-link:hover .pl-arrow { stroke-width: 3; }
+  .pl-arrowhead { fill: var(--ink); }
+  .pl-arrow-done { stroke: var(--faint); stroke-dasharray: 3 3; }
+  .pl-arrowhead-done { fill: var(--faint); }
+
+  .pl-drive .pl-seg { stroke-width: 2.5; }
+  .pl-drive .pl-seg-wait { stroke: var(--ink); }
+  .pl-drive .pl-t-wait { fill: var(--ink); }
+  .pl-drive .pl-merge, .pl-drive .pl-merge-late { stroke-width: 2.75; }
+  .pl-drive .pl-merged { stroke: var(--ink); stroke-width: 2; }
+  .pl-arrow.pl-arrow-drive { stroke-width: 3; }
+  .pl-cutoff { stroke: var(--faint); stroke-width: 1.25; stroke-dasharray: 5 4; }
+  .pl-linehit { stroke: transparent; stroke-width: 12; }
+  .pl-linelabel { fill: var(--ink); font-family: var(--font-title); font-size: 11.5px; font-weight: 400; }
+
+  .tip { position: fixed; z-index: 20; top: 0; left: 0; max-width: 320px; padding: 8px 10px; border-radius: 6px; background: var(--ink); color: var(--paper); font-family: var(--font-text); font-size: 13px; line-height: 1.4; white-space: pre-line; pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); }
+
+  .detail { position: fixed; z-index: 15; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(920px, calc(100vw - 24px)); max-height: 30vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); pointer-events: none; }
+  .detail.at-top { top: 12px; bottom: auto; }
+
+  .detail.at-side { bottom: auto; transform: none; max-height: none; }
+  .detail.at-side .d-grid { display: flex; flex-direction: column; gap: 8px; }
+  .detail.at-side .d-notes { flex: 0 1 auto; }
+  .detail.is-pinned .d-head, .detail.is-pinned .d-notes { pointer-events: auto; }
+  .d-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .d-head .subject { display: inline; font-size: 15px; }
+  .d-close { margin-left: auto; }
+  .d-grid { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 6px 24px; margin: 0; min-height: 0; flex: 1 1 auto; }
+  .d-item { min-width: 0; }
+  .d-item dt { font-family: var(--font-title); font-size: 11.5px; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .d-item dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .d-notes { grid-column: 1 / -1; min-height: 0; overflow: auto; }
+
+  .md { margin: 0; padding: 12px; max-height: 260px; overflow: auto; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); border-radius: 12px; font-family: var(--font-mono); font-size: 12px; white-space: pre; }
+
+  .export .actions, .export .detail, .export .md { display: none; }
+
+  @container (max-width: 820px) {
+    .plan-grid { --label-w: 200px; }
+    .pl-meta .meta { display: none; }
+  }
+</style>
+
+<main class="page">
+  <div class="bar">
+   <div class="bar-left">
+    <p class="disclaimer">All future dates are mere predictions</p>
+    <ul class="legend" id="legend-p" aria-label="Kinds of rows" hidden>
+      <li><span class="chip chip-guess">Suggestion</span></li>
+    </ul>
+    <ul class="legend" id="legend" aria-label="Key">
+      <li class="key"><svg width="14" height="14" aria-hidden="true"><polygon points="7,1 13,7 7,13 1,7" class="pl-merge"/></svg>after other series</li>
+      <li class="key"><svg width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" class="pl-merge"/></svg>on its own</li>
+    </ul>
+   </div>
+    <div class="actions">
+      <button type="button" class="btn" id="undo" hidden>Undo what-if changes</button>
+    </div>
+  </div>
+
+  <figure class="plan">
+    <div class="scroll"><div id="plan" class="plan-grid"></div></div>
+  </figure>
+
+  <aside id="detail" class="detail" aria-live="polite" hidden></aside>
+  <pre id="md" class="md" hidden></pre>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+</main>
+
+<script>
+(function () {
+  const PLAN = {"asOf": "2026-12-07", "start": "2026-11-30", "weeks": 6, "release": "7.6", "nextRelease": "7.7", "cutoff": "2027-02-07", "respinRule": {"use": "median", "last": 3}, "tags": [["2026-11-08", "rc2"], ["2026-11-15", "rc3"], ["2026-11-22", "rc4"], ["2026-11-29", "rc5"], ["2026-12-06", "rc6"], ["2026-12-13", "rc7"], ["2026-12-20", "v7.4"], ["2027-01-03", "rc1"], ["2027-01-10", "rc2"], ["2027-01-17", "rc3"], ["2027-01-24", "rc4"], ["2027-01-31", "rc5"], ["2027-02-07", "rc6"], ["2027-02-14", "rc7"], ["2027-02-21", "v7.5"], ["2027-03-07", "rc1"], ["2027-03-14", "rc2"], ["2027-03-21", "rc3"], ["2027-03-28", "rc4"], ["2027-04-04", "rc5"], ["2027-04-11", "rc6"], ["2027-04-18", "rc7"], ["2027-04-25", "v7.6"], ["2027-05-09", "rc1"], ["2027-05-16", "rc2"], ["2027-05-23", "rc3"], ["2027-05-30", "rc4"], ["2027-06-06", "rc5"], ["2027-06-13", "rc6"], ["2027-06-20", "rc7"], ["2027-06-27", "v7.7"], ["2027-07-11", "rc1"], ["2027-07-18", "rc2"], ["2027-07-25", "rc3"], ["2027-08-01", "rc4"], ["2027-08-08", "rc5"], ["2027-08-15", "rc6"], ["2027-08-22", "rc7"], ["2027-08-29", "v7.8"], ["2027-09-12", "rc1"], ["2027-09-19", "rc2"], ["2027-09-26", "rc3"], ["2027-10-03", "rc4"], ["2027-10-10", "rc5"], ["2027-10-17", "rc6"], ["2027-10-24", "rc7"], ["2027-10-31", "v7.9"], ["2027-11-14", "rc1"], ["2027-11-21", "rc2"], ["2027-11-28", "rc3"]], "rc1": {"7.4": "2026-11-01", "7.5": "2027-01-03", "7.6": "2027-03-07", "7.7": "2027-05-09"}, "nextCutoff": "2027-04-11", "cutoffTag": "7.5-rc6", "cutoffEstimated": true, "pastCutoffs": [{"date": "2026-05-31", "tag": "7.1-rc6", "release": "7.2"}, {"date": "2026-08-02", "tag": "7.2-rc6", "release": "7.3"}, {"date": "2026-10-04", "tag": "7.3-rc6", "release": "7.4"}, {"date": "2026-12-06", "tag": "7.4-rc6", "release": "7.5"}], "cutoffs": [{"date": "2026-12-06", "tag": "7.4-rc6", "release": "7.5"}, {"date": "2027-02-07", "tag": "7.5-rc6", "release": "7.6"}, {"date": "2027-04-11", "tag": "7.6-rc6", "release": "7.7"}, {"date": "2027-06-13", "tag": "7.7-rc6", "release": "7.8"}, {"date": "2027-08-15", "tag": "7.8-rc6", "release": "7.9"}, {"date": "2027-10-17", "tag": "7.9-rc6", "release": "7.10"}], "groups": [{"title": "Reset, Job IRQ, firmware interfaces", "rows": [{"subject": "workqueue: OwnedQueue and ScopedWork", "ver": "v4", "owner": "Alice Ryhl", "state": "respin", "posted": "2026-11-19", "steps": ["discuss", "respin", "review"], "url": "https://lore.kernel.org/r/20261119-rust-workqueue-v4-0-707c68994940@google.com", "patches": 5, "rb": [1, 3, 4, 5], "reviewers": ["Gary Guo"], "history": [[3, "2026-10-20"], [4, "2026-11-19"]], "last": "2026-11-30", "risk": "Needs the workqueue maintainer's agreement, which has not come. On 27 Nov Tejun Heo proposed a different model: every Rust work item bound to one workqueue, which holds a percpu refcount and waits for it on destruction. On 30 Nov Alice Ryhl offered a way to bind a work item to one workqueue without carrying its lifetime (store the workqueue's address, check it on enqueue), and Philipp Stanner argued for borrow-checked lifetimes over refcounts. Tejun has not answered since 27 Nov. The kernel test robot's W=1 warning in 4/5 is also still to fix. Whether v5 is a small fix or a redesign depends on Tejun's answer.", "note": "The author wants it to land through drm-rust-next together with the series that use it.", "short": "workqueue OwnedQueue/ScopedWork", "pace": {"review": 20, "author": 16, "nReview": 3, "nAuthor": 3, "source": "series"}, "id": "wq", "project": "deps"}, {"subject": "rust: Add drm::JobQueue", "ver": "v3", "owner": "Philipp Stanner", "state": "respin", "posted": "2026-12-02", "steps": ["respin", "review", "respin", "review"], "url": "https://lore.kernel.org/r/20261202113914.1660411-2-phasta@kernel.org", "patches": 9, "rb": [9], "reviewers": ["Gary Guo"], "otherTags": "Acked-by from Gary Guo on 1/9; Daniel Almeida's Tested-by on v2 is not carried in v3", "history": [[1, "2026-11-06"], [2, "2026-11-24"], [3, "2026-12-02"]], "note": "Tyr's job submission is built on it. The author calls the design settled since v1.", "last": "2026-12-03", "after": ["wq"], "afterNote": {"wq": "v3 cover: 'Depends on the workqueue series'; the kernel test robot could not build 8/9 without it (2 Dec)."}, "risk": "The drm-rust maintainers have not reviewed the JobQueue patch (8/9) on v1, v2 or v3; on v3 Danilo Krummrich and Alice Ryhl only answered side questions (#[inline], drop_in_place on a NonNull). Sashiko reported 11 possible issues on 8/9, four rated High (among them teardown lifetimes and fences signalled under the queue's spinlock), unanswered so far, and Gary Guo confirmed a payload leak in 5/9; 8/9 still lacks Gary's sign-off as co-developer. It needs the workqueue series, whose maintainer is proposing a different model. The author's public branch jobqueue-jobqueue-v4 has one commit on top of v3, 'rust: fence: fix memleak' (3 Dec); no v4 is posted.", "short": "drm::JobQueue", "pace": {"review": 1, "author": 10, "nReview": 5, "nAuthor": 6, "source": "series"}, "id": "jq", "project": "deps"}, {"subject": "rust: dma_buf: add dma-fence signalling sections", "ver": "v1", "owner": "Daniel Almeida", "state": "respin", "posted": "2026-11-27", "steps": ["respin", "review", "wait"], "url": "https://lore.kernel.org/r/20261127-dma-fence-signalling-v1-0-c44e8f4910ca@collabora.com", "patches": 2, "rb": [], "reviewers": [], "last": "2026-11-30", "history": [[1, "2026-11-27"]], "after": ["jq"], "short": "fence signalling sections", "note": "Lets Rust code open dma-fence signalling sections, which lockdep checks, and makes DriverFence::signal() require one; the cover says Tyr will use it.", "afterNote": {"jq": "v1 cover: JobQueue's patch 5 changes the same signal() signature; 'I will rebase on top of it once it lands'. In JobQueue v3 (2 Dec) that change is 4/9."}, "risk": "Gary Guo and Danilo Krummrich asked on 27 Nov for a closure-based design instead of a guard, and on 30 Nov Philipp Stanner, a dma-buf maintainer, asked what the follow-up workqueue will do; the author has answered neither on the list and no v2 is posted. The cover plans to rebase on JobQueue once that lands.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "fsect", "project": "deps"}, {"subject": "rust: workqueue: add DmaFenceQueue and DmaFenceWork", "ver": "v1", "owner": "Daniel Almeida", "state": "review", "posted": "2026-11-27", "steps": ["review", "wait-version:fsect", "respin", "review"], "url": "https://lore.kernel.org/r/20261127-dma-fence-work-v1-1-4a4f55ce51b5@collabora.com", "patches": 1, "rb": [], "reviewers": [], "last": "2026-11-27", "history": [[1, "2026-11-27"]], "after": ["wq", "fsect"], "short": "DmaFenceQueue", "note": "A WQ_MEM_RECLAIM workqueue whose work items run in a signalling section, for work on a dma-fence signalling path; the commit message says Tyr will use it.", "afterNote": {"wq": "v1: 'DmaFenceWork is built on ScopedWork, so this depends on the workqueue series that adds OwnedQueue and ScopedWork'.", "fsect": "v1: 'It also needs SignallingSection from [2]'."}, "risk": "No reply yet. Built on two series still in review: the workqueue series, whose maintainer questions the ScopedWork design, and the signalling sections, which reviewers want closure-based; a v2 follows the sections' v2.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "dfwork", "project": "deps"}, {"subject": "drm/tyr: GPU reset infrastructure", "ver": "v9", "owner": "Onur Özkan", "state": "ready", "posted": "2026-11-22", "steps": ["wait"], "after": ["wq"], "also": "ordered-wq-cancel (applied to the workqueue tree as a 7.4 fix on 25 Nov)", "url": "https://lore.kernel.org/r/20261122-tyr-reset-impl-v9-0-ed42d8f513ec@onurozkan.dev", "patches": 2, "rb": [1, 2], "reviewers": ["Alice Ryhl"], "history": [[4, "2026-08-13"], [6, "2026-08-19"], [7, "2026-09-12"], [8, "2026-11-13"], [9, "2026-11-22"]], "last": "2026-11-22", "afterNote": {"wq": "Alice Ryhl, 22 Nov: 'we can apply this series to drm-rust-next once the OwnedQueue/ScopedWork workqueue dependency lands'."}, "note": "Ready: the applier's Reviewed-by on both patches. It goes in when the workqueue series does.", "short": "GPU reset", "risk": "v9 no longer applies to drm-rust-next: 2/2 conflicts since the as-cast series (applied 1 Dec, first at 2516151e6991) and 1/2 since Danilo Krummrich's self-referential conversion (7285598a80e5, applied 5 Dec), which replaced the Arc<IoMem> that v9's hardware gate takes over. A rebased version is probably needed before it can be applied; nobody has said so on the list (reader's apply check).", "pace": {"review": 18, "author": 14, "nReview": 8, "nAuthor": 8, "source": "series"}, "id": "reset", "project": "tyr"}, {"subject": "drm/tyr: unplug the GPU when reset fails", "ver": "v1", "owner": "Onur Özkan", "url": "https://lore.kernel.org/r/20260823-tyr-gpu-unplug-b4-v1-0-e99c07d4c785@onurozkan.dev", "patches": 2, "rb": [1], "reviewers": ["Daniel Almeida"], "state": "respin", "posted": "2026-08-23", "last": "2026-10-26", "history": [[1, "2026-08-23"]], "steps": ["respin", "review"], "after": ["reset"], "afterNote": {"reset": "v1 cover: 'This series applies on top of \"drm/tyr: GPU reset infrastructure\" as a follow up work'."}, "risk": "Alice Ryhl asked on 21 Oct to replace the Arc around the DRM registration with pin-init's self-referential support. On 11 Nov, in the reset thread, the author said he was preparing v2 on top of reset; none has come. drm-rust-next now has Danilo Krummrich's self-referential conversion of Tyr (7285598a80e5, 5 Dec), so v2 has to be built on it and on a reset series rebased onto it.", "note": "Follow-up to the GPU reset series: unplug the GPU when a reset fails.", "short": "unplug on failed reset", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "unplug", "project": "tyr"}, {"subject": "drm/tyr: add Job IRQ handling", "ver": "v7", "owner": "Laura Nao", "state": "respin", "posted": "2026-11-23", "steps": ["respin", "review"], "after": ["reset"], "url": "https://lore.kernel.org/r/20260728-tyr-irq-v2-v7-0-4e172e58e28c@collabora.com", "patches": 3, "rb": [1, 3], "reviewers": ["Onur Özkan", "Daniel Almeida"], "history": [[2, "2026-07-29"], [3, "2026-08-03"], [4, "2026-08-05"], [5, "2026-08-10"], [6, "2026-08-27"], [7, "2026-11-23"]], "last": "2026-11-28", "afterNote": {"reset": "v7 cover: 'depends on [PATCH v9 0/2] drm/tyr: GPU reset infrastructure and its dependencies'."}, "risk": "v8 is a moderate rework: the IRQ state under the lock, the Arc removed, and (Danilo, 26 Nov) the registration returned as a pin initializer. Danilo's self-referential conversion of Tyr is in drm-rust-next since 5 Dec, so v8 is rebased onto it and onto a reset series that itself no longer applies there. Laura's public v8 branch (b4/tyr-irq-v8) has review fixups only, last commit 26 Nov; no v8 on the list. Alice, who applies Tyr patches, has not reviewed v7.", "note": "Waits on the reset series, and so on the workqueue series.", "short": "Job IRQ", "pace": {"review": 7, "author": 15, "nReview": 5, "nAuthor": 6, "source": "series"}, "id": "irq", "project": "tyr"}, {"subject": "drm/tyr: add CSF firmware interface support", "ver": "v1", "owner": "Laura Nao", "state": "respin", "posted": "2026-09-15", "steps": ["wait-version:irq", "respin", "review", "respin", "review"], "after": ["irq"], "url": "https://lore.kernel.org/r/20260915-tyr-interfaces-v1-0-5d28f1f75aca@collabora.com", "patches": 9, "rb": [1, 7], "reviewers": ["Daniel Almeida", "Andreas Hindborg"], "history": [[1, "2026-09-15"]], "last": "2026-09-26", "afterNote": {"irq": "v1 cover depends on Job IRQ; the review of 6/9 (25 Sep) asks for a rebase on reset and then Job IRQ."}, "risk": "v2 means reworking ownership and locking in the 2.8k-line patch and splitting 9 patches into about 13, on two unmerged series. 8/9 has had no review at all, the versioning design is still open, and the thread has had no mail since 25 Sep.", "note": "The I/O access-modes series names it as its second user.", "short": "CSF firmware interfaces", "pace": {"review": 7, "author": 8, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "ifaces", "project": "tyr"}, {"subject": "drm/tyr: mmu and gpu fault handling", "ver": "v1", "owner": "Daniel Almeida", "state": "review", "posted": "2026-11-27", "steps": ["review", "respin", "review"], "url": "https://lore.kernel.org/r/20261127-tyr-mmu-irq-v1-0-2fcb9f9465cd@collabora.com", "patches": 9, "rb": [], "reviewers": [], "last": "2026-11-28", "history": [[1, "2026-11-27"]], "after": ["irq"], "short": "MMU and GPU faults", "note": "Requests the MMU and GPU interrupts, reports MMU page faults and GPU faults, moves MMU cache maintenance to FLUSH_CACHES and turns off an address space that faults.", "afterNote": {"irq": "v1 cover: 'It is a continuation of Laura's Job IRQ series', built on its v7 and on the names asked for in the v7 review."}, "risk": "No reply yet. It is built on Job IRQ v7; its v2 has to take the registration agreed for Job IRQ v8 on 26 Nov (a pin initializer instead of a boxed registration), and it cannot merge before Job IRQ, which waits on reset and the workqueue series.", "pace": {"review": 7, "author": 8, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "mmu", "project": "tyr"}]}, {"title": "VM and BO ioctls", "rows": [{"subject": "lifetime-parameterized DRM File private data", "ver": "v3", "owner": "Danilo Krummrich", "state": "merged", "posted": "2026-11-18", "merged": "2026-11-19", "url": "https://lore.kernel.org/r/20261118163203.2483856-1-dakr@kernel.org", "patches": 7, "rb": [7], "reviewers": ["Alice Ryhl", "Gary Guo"], "otherTags": "Acked-by from Christian Brauner on 4/7", "short": "DRM File lifetimes", "history": [[1, "2026-08-14"], [2, "2026-11-07"], [3, "2026-11-18"]], "pace": {"review": 34, "author": 14, "nReview": 2, "nAuthor": 2, "source": "series"}, "id": "file", "project": "deps"}, {"subject": "drm/tyr: use pin-init self-referential support", "ver": "v2", "owner": "Danilo Krummrich", "state": "merged", "posted": "2026-11-30", "steps": [], "url": "https://lore.kernel.org/r/20261130231950.955224-1-dakr@kernel.org", "patches": 3, "rb": [1, 2, 3], "reviewers": ["Alice Ryhl", "Gary Guo", "Daniel Almeida"], "note": "Replaces the Arcs around the MMIO mapping, the MMU and the firmware VM with borrows. Applied on 5 Dec, before the ioctls series, whose v8 now has to be rebased onto it.", "last": "2026-12-05", "history": [[1, "2026-11-19"], [2, "2026-11-30"]], "after": [], "risk": "", "short": "self-referential pin-init", "afterNote": {}, "otherTags": "Tested-by from Daniel Almeida on the whole series (4 Dec).", "merged": "2026-12-05", "pace": {"review": 5, "author": 6, "nReview": 1, "nAuthor": 1, "source": "series"}, "id": "selfref", "project": "tyr"}, {"subject": "drm/tyr: fix partial 2MB block unmaps on GPUVM remap", "ver": "v1", "owner": "Alice Ryhl", "state": "merged", "posted": "2026-11-17", "steps": [], "url": "https://lore.kernel.org/r/20261117-tyr-remap-2mb-v1-0-2a8efd4c8180@google.com", "patches": 4, "rb": [], "reviewers": [], "otherTags": "Acked-by from Danilo Krummrich on 1/4 and from Joerg Roedel on 2/4; Tested-by from Deborah Brouwer on the whole series.", "last": "2026-12-05", "history": [[1, "2026-11-17"]], "after": [], "risk": "", "note": "Applied by Alice Ryhl on 5 Dec, with GpuVa::data_ref() renamed to data() on apply.", "short": "2MB remap fix", "merged": "2026-12-05", "pace": {"review": 22, "author": 19, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "remap", "project": "tyr"}, {"subject": "Fix import of dma-buf buffers as DRM GEM shmem objects", "ver": "v4", "owner": "Janne Grunau", "state": "ready", "posted": "2026-12-05", "steps": [], "url": "https://lore.kernel.org/r/20261205-rust-drm-gem-shmem-imported-sgt-v4-0-f6ccbdafbb76@jannau.net", "patches": 5, "rb": [1, 2, 3, 4, 5], "reviewers": ["Alice Ryhl", "Daniel Almeida"], "history": [[1, "2026-10-26"], [2, "2026-11-24"], [3, "2026-12-03"], [4, "2026-12-05"]], "note": "Fixes the out-of-bounds access on imported or dumb BOs that blocks the Tyr ioctl series; v4 carries Reviewed-by from Alice Ryhl and Daniel Almeida on every patch.", "last": "2026-12-05", "otherTags": "Tested-by from Deborah Brouwer on all five patches (given on v2, 26 Nov, carried since v3).", "after": [], "risk": "Not in drm-rust-next as of 7 Dec. Janne asked on 5 Dec for it to go into the 7.5 pull request; -rc6 was tagged on 6 Dec without it. sashiko's medium finding on v4 5/5 (pointer provenance) has no answer, and no drm-misc maintainer has acked the C helper change in 4/5.", "short": "GEM shmem import fix", "pace": {"review": 9, "author": 4, "nReview": 3, "nAuthor": 3, "source": "series"}, "id": "shmem", "project": "deps"}, {"subject": "drm/tyr: add VM and BO ioctl support", "ver": "v7", "owner": "Alvin Sun", "state": "respin", "posted": "2026-11-22", "steps": ["respin", "review", "wait"], "after": ["file", "shmem", "remap", "selfref"], "url": "https://lore.kernel.org/r/20261122-tyr-ioctls-v7-0-3a2af624b992@linux.dev", "patches": 10, "rb": [1, 3, 4, 5, 6, 8], "reviewers": ["Daniel Almeida", "Gary Guo"], "history": [[1, "2026-09-02"], [2, "2026-09-08"], [3, "2026-09-29"], [4, "2026-10-20"], [5, "2026-10-27"], [6, "2026-11-09"], [7, "2026-11-22"]], "afterNote": {"file": "v7 cover (22 Nov) is based on v3 of Danilo's DRM File series; that series was merged into drm-rust-next on 19 Nov.", "shmem": "Daniel Almeida's review of 7/10 (25 Nov) asks v8 to list it as a dependency; Deborah Brouwer (16 Nov) called the imported-BO bug it fixes one that must be addressed before the ioctl series goes upstream. At v4 (5 Dec), not applied as of 7 Dec.", "remap": "Daniel Almeida's review of 7/10 (25 Nov) asks v8 to list it as a dependency; Deborah Brouwer tested it with the ioctl series. Applied on 5 Dec.", "selfref": "Applied to drm-rust-next on 5 Dec, before this series; Daniel asked v8 to be rebased on drm-rust-next (25 Nov) and said on 23 Nov that the series 'will need some changes' for it."}, "last": "2026-11-30", "otherTags": "Acked-by from Miguel Ojeda on 1/10 (carried since v3).", "risk": "v8 is not on the list. Alvin Sun's tyr-ioctls branch (force-pushed 4-5 Dec) shows a v8 whose changelog answers the v7 review, but it sits on drm-rust-next of 27 Nov with shmem and remap v1, and its patches conflict with selfref (applied 5 Dec) in driver.rs, fw.rs and gem.rs. After the rebase, v8 needs Daniel's review of the reworked patches, and shmem has to be applied first; -rc6 passed on 6 Dec.", "note": "v7 review asks for a rebase on drm-rust-next, KVVec for the ops array, no new as casts, rewritten commit messages, and 9/10 split with the coherent flag and 8/10 dropped; on 30 Nov Daniel and Deborah agreed the sg_table() flush moves into 6/10 and write-back mappings get their own patch.", "short": "VM and BO ioctls", "pace": {"review": 8, "author": 5, "nReview": 6, "nAuthor": 6, "source": "series"}, "id": "ioctls", "project": "tyr"}, {"subject": "drm/tyr: unmap regions out-of-sync with gpuvm", "ver": "v2", "owner": "Deborah Brouwer", "state": "review", "posted": "2026-12-07", "steps": ["review", "respin", "review"], "url": "https://lore.kernel.org/r/20261207-b4-mark_failed-v2-0-ff64d4da1553@collabora.com", "patches": 2, "rb": [], "reviewers": [], "last": "2026-12-07", "history": [[1, "2026-12-04"], [2, "2026-12-07"]], "after": ["remap"], "short": "out-of-sync unmap", "note": "Patch 1 (\"get preallocated gpuva before mapping starts\") takes the preallocated GPU VA before the page table changes; patch 2 records the range a failed map or remap may leave out of sync with GPUVM, so later unmaps skip its holes. Prepares for the VM_BIND ioctl.", "afterNote": {"remap": "v1 cover (4 Dec): 'It depends on the fix for partial unmap requests for 2MB blocks'; v2 (7 Dec) drops the dependency because remap is in drm-rust-next."}, "risk": "No reply to v1 (4 Dec) or v2 (7 Dec) yet, sashiko included. The Tyr maintainers have not spoken; patch 2 adds a new error-recovery mechanism to vm.rs.", "pace": {"review": 13, "author": 3, "nReview": 0, "nAuthor": 1, "source": "series+size"}, "id": "gpuva-prealloc", "project": "tyr"}]}, {"title": "No dependency stated on the list", "rows": [{"subject": "drm/tyr: clamp va_bits to available bits", "ver": "v1", "owner": "Deborah Brouwer", "state": "merged", "posted": "2026-11-25", "steps": [], "url": "https://lore.kernel.org/r/20261125-b4-va_bits_clamp-v1-1-07e2bb33eb50@collabora.com", "patches": 1, "rb": [1], "reviewers": ["Daniel Almeida", "Alice Ryhl"], "last": "2026-11-26", "history": [[1, "2026-11-25"]], "after": [], "note": "Both Tyr maintainers gave Reviewed-by on the day it was posted; it fixes the unclamped va_bits that sashiko reported against ioctls v7.", "short": "va_bits clamp", "merged": "2026-11-26", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "vabits", "project": "tyr"}, {"subject": "drm/tyr: KUnit tests and fixes for the firmware parser", "ver": "v1", "owner": "Daniel Almeida", "state": "review", "posted": "2026-11-27", "steps": ["review", "respin", "review"], "url": "https://lore.kernel.org/r/20261127-tyr-fw-parser-v1-0-8aab2a711f9b@collabora.com", "patches": 3, "rb": [], "reviewers": [], "last": "2026-12-02", "history": [[1, "2026-11-27"]], "after": [], "short": "firmware parser tests", "note": "Adds a KUnit suite for the firmware parser, then rejects images whose sections overlap and section data larger than its VA range.", "risk": "No review yet. Sami Tolvanen agreed on 2 Dec to his Co-developed-by and Signed-off-by on patches 2-3, which still have to be added. Bilal Hashim's Cursor hardening and the enum-derives series change the same file.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "fwparser", "project": "tyr"}, {"subject": "drm/tyr: fw: harden Cursor bounds checks", "ver": "v2", "owner": "Bilal Hashim", "state": "review", "posted": "2026-11-28", "steps": ["review"], "url": "https://lore.kernel.org/r/20261128020108.834-1-AeeSec@126.com", "patches": 1, "rb": [], "reviewers": [], "last": "2026-11-28", "history": [[1, "2026-11-27"], [2, "2026-11-28"]], "after": [], "short": "Cursor hardening", "note": "Makes the bounds checks of the firmware parser's Cursor self-contained; v2 calls it hardening rather than a panic fix, as Alice asked on v1.", "risk": "No reply to v2 yet. It changes the same file as the firmware-parser tests series and the enum-derives series, and nobody has said in which order they go.", "pace": {"review": 0, "author": 1, "nReview": 1, "nAuthor": 1, "source": "series"}, "id": "cursor", "project": "tyr"}, {"subject": "drm/tyr: reduce the number of `as` casts", "ver": "v1", "owner": "Daniel Almeida", "state": "merged", "posted": "2026-11-25", "steps": [], "url": "https://lore.kernel.org/r/20261125-b4-tyr-as-casts-v1-0-2b2f53164d86@collabora.com", "patches": 13, "rb": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "reviewers": ["Alice Ryhl"], "last": "2026-12-01", "history": [[1, "2026-11-25"]], "after": [], "risk": "", "note": "Removes 62 of Tyr's 86 as casts and denies clippy::as_conversions.", "short": "fewer `as` casts", "merged": "2026-12-01", "pace": {"review": 7, "author": 8, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "casts", "project": "tyr"}, {"subject": "rust: add conversion derives and exhaustive From support", "ver": "v7", "owner": "Kaiqi Guo", "state": "review", "posted": "2026-09-30", "steps": ["review", "respin", "review"], "url": "https://lore.kernel.org/r/20260930002436.21395-1-chaoji_xinren@163.com", "patches": 11, "rb": [], "reviewers": [], "last": "2026-09-30", "history": [[1, "2025-08-03"], [2, "2025-08-15"], [3, "2025-12-24"], [4, "2025-12-25"], [5, "2026-01-29"], [6, "2026-09-29"], [7, "2026-09-30"]], "after": [], "short": "conversion derives", "note": "Into, TryFrom and From derives for enums, including conversions to and from Bounded; Nova uses them, and Tyr's enum-derives series waits on patches 1 to 9.", "open": true, "via": {"tree": "rust-next (the base of v7; not stated on the list)"}, "risk": "No reviewer has replied to v6 or v7 since 29-30 Sep (only a note on tag formatting and sashiko's low-severity findings, which v7 addresses). The cover asks for review of two API questions and of the exhaustive-From design; 11/11 never reached the list. Kaiqi Guo took the work over from Jesung Yang, whose last public version (v5) was in January.", "pace": {"review": 22, "author": 48, "nReview": 6, "nAuthor": 6, "source": "series"}, "id": "derives", "project": "deps"}, {"subject": "drm/tyr: use the conversion derives for the enums", "ver": "v1", "owner": "Daniel Almeida", "state": "review", "posted": "2026-11-26", "steps": ["review", "wait"], "url": "https://lore.kernel.org/r/20261126-tyr-enum-derives-v1-0-a487b0e1bee3@collabora.com", "patches": 4, "rb": [], "reviewers": [], "last": "2026-11-26", "history": [[1, "2026-11-26"]], "after": ["casts", "derives"], "short": "enum conversion derives", "note": "Derives the conversions between Tyr's enums and Bounded instead of writing them by hand, removing the 19 enum casts the as-cast series leaves.", "afterNote": {"casts": "v1 cover: 'depends on [1]', the as-cast series.", "derives": "v1 cover: depends 'on patches 1 to 9 of [2]', Kaiqi Guo's conversion derives v7."}, "risk": "Waits on Kaiqi Guo's conversion derives v7, which has had no review since it was posted on 30 Sep and has no date here. No reply to this series yet. 3/4 no longer applies to drm-rust-next since Danilo Krummrich's self-referential conversion (7285598a80e5, 5 Dec) changed fw.rs (reader's apply check).", "pace": {"review": 22, "author": 19, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "enumderive", "project": "tyr"}, {"subject": "drm/tyr: stop polling AS slots after a command timeout", "ver": "v1", "owner": "Shengqiang Zeng", "state": "review", "posted": "2026-12-07", "steps": ["review", "respin", "review"], "url": "https://lore.kernel.org/r/20261207-emailbox-review-0008-v1-1-2c9eff3e39ca@gmail.com", "patches": 1, "rb": [], "reviewers": [], "last": "2026-12-07", "history": [[1, "2026-12-07"]], "after": [], "short": "AS timeout latch", "note": "Remembers address-space slots whose readiness poll timed out and returns EIO for later waits on them instead of waiting 10 ms each time; the author says the timeout path was not tested on hardware.", "risk": "sashiko raised two medium findings the day it was posted, and no maintainer has replied. It is based on v7.4-rc5 and does not apply to drm-rust-next. It changes AS error handling in mmu/address_space.rs, which the MMU and GPU fault series also changes; nobody has said how the two relate.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "as-timeout", "project": "tyr"}, {"subject": "drm/tyr: retain slot data when activation fails", "ver": "v1", "owner": "Shengqiang Zeng", "state": "review", "posted": "2026-12-07", "steps": ["review", "respin", "review"], "url": "https://lore.kernel.org/r/20261207-emailbox-review-0005-v1-1-e19c1da33991@gmail.com", "patches": 1, "rb": [], "reviewers": [], "last": "2026-12-07", "history": [[1, "2026-12-07"]], "after": [], "short": "slot data on failed activation", "note": "Keeps a VM's slot data (and so its page table) alive in a new Faulted slot state when activating its address space fails, since the hardware may already point at it.", "risk": "No reply yet, sashiko included. Faulted slots stay unusable until the slot manager goes away. It also changes mmu/address_space.rs, which the MMU and GPU fault series changes; nobody has said how they relate.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "slot-retain", "project": "tyr"}]}, {"title": "Locking for job submission", "rows": [{"subject": "rust: add ww_mutex support", "ver": "v13", "owner": "Onur Özkan", "url": "https://lore.kernel.org/r/20261020153112.299745-1-work@onurozkan.dev", "patches": 7, "rb": [1, 2, 3, 7], "reviewers": ["Daniel Almeida", "Alice Ryhl", "Lyude Paul", "Gary Guo"], "otherTags": "All R-b on v13 are carried from v10/v12; nobody gave a tag on v13 itself. 1/7: Daniel, Alice, Lyude, Gary. 2/7: Daniel, Alice. 3/7: Gary, Alice, Daniel. 7/7: Alice, Daniel. 4/7 (Alice's R-b dropped in v13), 5/7 and 6/7 (new in v13) have none. No Acked-by from a LOCKING PRIMITIVES maintainer on any version.", "state": "discuss", "posted": "2026-10-20", "last": "2026-11-19", "history": [[1, "2025-06-16"], [2, "2025-06-17"], [3, "2025-06-19"], [4, "2025-06-21"], [5, "2025-06-21"], [6, "2025-09-03"], [7, "2025-11-01"], [8, "2025-12-01"], [9, "2026-01-02"], [10, "2026-01-03"], [11, "2026-10-11"], [12, "2026-10-12"], [13, "2026-10-20"]], "steps": ["discuss", "respin", "review"], "after": [], "via": {"tree": "tip locking/core"}, "risk": "Design question on 6/7 (DynLockSet vs drm_exec's lock+GEM-reference pairing) open since 2026-11-11 with Beata still exploring; no LOCKING PRIMITIVES maintainer has answered Boqun's 2026-09-23 question on 2/7 (C header change) or commented on 7/7 (adds Onur as M:); 4/7-6/7 have no review; nobody has stated a route or target release.", "note": "Needed for locking beyond 'lock every reservation' (Alice Ryhl's GPUVM exec cover). A Rust drm_exec is being explored on top of it (Beata Michalska on v13 6/7). Downstream Tyr's shmem code has a TODO to use it.", "short": "ww_mutex", "pace": {"review": 44, "author": 4, "nReview": 10, "nAuthor": 12, "source": "series"}, "id": "wwmutex", "project": "deps"}, {"subject": "Rust support for drm_gpuvm_exec", "ver": "v1", "owner": "Alice Ryhl", "url": "https://lore.kernel.org/r/20260505-gpuvm-drm-exec-v1-0-958306ded36e@google.com", "patches": 2, "rb": [], "reviewers": [], "otherTags": "No tags. One reply (Onur Özkan, 2026-05-06) with two nits on 2/2.", "state": "respin", "posted": "2026-05-05", "last": "2026-05-06", "history": [[1, "2026-05-05"]], "steps": ["respin", "review"], "after": [], "risk": "Idle since 2026-05-06 and nobody has said a v2 is coming; patch 1/2 is a stub Fence that the dma_fence abstraction merged in drm-rust-next (3282d5916019) replaces; Danilo asked in Dec 2025 that DmaResvUsage live in a dma_resv abstraction, and v1 still puts it in rust/kernel/dma_buf/mod.rs.", "note": "Covers the 'lock every reservation' case that downstream Tyr's submit path uses today through a raw binding.", "open": true, "short": "GPUVM exec", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "gpuvm-exec", "project": "deps"}]}, {"title": "Tyr's direct ecosystem", "rows": [{"subject": "Clk improvements", "ver": "v6", "owner": "Daniel Almeida", "state": "review", "posted": "2026-10-13", "steps": ["respin", "review"], "url": "https://lore.kernel.org/r/20261013-clk-type-state-v6-0-a5e9977b3509@collabora.com", "patches": 7, "rb": [1, 2, 3, 4, 5, 6, 7], "reviewers": ["Alice Ryhl", "Alexandre Courbot", "Onur Özkan", "Michal Wilczynski"], "history": [[2, "2025-09-10"], [3, "2026-01-07"], [4, "2026-06-18"], [5, "2026-07-06"], [6, "2026-10-13"]], "note": "Lands through the clk tree, so drm-rust-next has it only after the merge window it goes into.", "last": "2026-12-03", "via": {"tree": "clk"}, "respinDays": 14, "risk": "Jerome Brunet (clk maintainer) asked Gary Guo on 27 Nov whether 5/7 is fine, 'if it is, I can take as it is'; Danilo Krummrich acked every patch except 5/7 on 3 Dec and would rather not add devm helpers, and the author has not answered, so it is open whether v6 goes in without 5/7 or a v7 comes first. 2/7 and 3/7 edit drivers/gpu/drm/tyr/driver.rs, which drm-rust-next has changed since v6's clk-next base (latest 7285598a80e5, 5 Dec), so going through the clk tree means a cross-tree conflict; nobody has raised it on the list (reader's apply check).", "short": "clk type-state", "otherTags": "Acked-by Danilo Krummrich on the cover for every patch except 5/7 (3 Dec). No Acked-by from a clk maintainer.", "pace": {"review": 16, "author": 56, "nReview": 5, "nAuthor": 4, "source": "series"}, "id": "clk", "project": "deps"}, {"subject": "rust: io: add read-only and write-only views and registers", "ver": "v1", "owner": "Daniel Almeida", "state": "discuss", "posted": "2026-10-15", "steps": ["discuss", "respin", "review"], "open": true, "url": "https://lore.kernel.org/r/20261015-io-access-modes-v1-0-93611b84b5e3@collabora.com", "patches": 7, "rb": [1, 2, 3, 4, 5, 6, 7], "reviewers": ["Alice Ryhl", "Gary Guo"], "note": "Alice's Reviewed-by on the cover covers all 7 patches, but the 5/7 design is contested.", "last": "2026-11-11", "history": [[1, "2026-10-15"]], "after": [], "risk": "Gary Guo objects to the design of 5/7, proposes ReadOnly<T>/WriteOnly<T> wrappers on the data type and wants Benno Lossin's view first; nobody has decided, and Gary has not answered the 11 Nov ping.", "short": "read-only/write-only I/O", "pace": {"review": 22, "author": 19, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "iomodes", "project": "deps"}]}, {"title": "Nova r000 and vGPU, with the runtime PM it waits on", "rows": [{"subject": "gpu: nova-core: merge `load` and `boot` for falcons, add load+exec handlers", "ver": "v2", "owner": "Eliot Courtney", "state": "merged", "posted": "2026-12-02", "steps": [], "url": "https://lore.kernel.org/r/20261202-falcon-v2-0-33ed73a20796@nvidia.com", "patches": 7, "rb": [1, 2, 3, 4, 5, 6, 7], "reviewers": ["Alexandre Courbot", "Eliot Courtney"], "last": "2026-12-03", "history": [[1, "2026-11-30"], [2, "2026-12-02"]], "after": [], "short": "falcon boot + r000 load/exec", "note": "Combines Eliot Courtney's falcon load/boot rework with John Hubbard's r000 load-and-execute handlers, the next part of nova-core's move to the r615+ GSP firmware; nothing Tyr uses.", "otherTags": "v1 1-7 (the falcon load/boot rework and the zerocopy prep) were applied on 1 Dec; v2 carries the 7 r000 handler patches, applied on 3 Dec, so all 14 v1 patches are in drm-rust-next (v1 11/14 was retitled 'select the BAR2 engine ID for DMA transfers'). Eliot Courtney's Reviewed-by on 1 and 3 dates from John Hubbard's v1; Alexandre's on 4-7 was given on 3 Dec.", "risk": "", "merged": "2026-12-03", "pace": {"review": 1, "author": 1, "nReview": 1, "nAuthor": 1, "source": "series"}, "id": "nova-falcon-loadexec", "project": "nova"}, {"subject": "gpu: nova-core: gsp: add the r000 queue element header", "ver": "v1", "owner": "Alexandre Courbot", "url": "https://lore.kernel.org/r/20261117-msgelement-v1-1-b918ffae5e7b@nvidia.com", "patches": 1, "rb": [1], "reviewers": ["Eliot Courtney", "Danilo Krummrich"], "state": "merged", "posted": "2026-11-16", "last": "2026-11-16", "history": [[1, "2026-11-16"]], "steps": [], "risk": "", "note": "r000 GSP message-queue header (authored by John Hubbard, posted by Alexandre); nothing shared with Tyr.", "short": "r000 queue element header", "merged": "2026-12-02", "otherTags": "Applied as 1/6 of Alexandre Courbot's 'gpu: nova-core: gsp: preparatory patches for the r000 firmware' v4 (posted 1 Dec; v1 27 Nov), with has_nvidia_vendor renamed to has_expected_vendor on apply (87ab65b920f1). Danilo Krummrich's Reviewed-by was given on that series' cover.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "nova-r000-msgelement", "project": "nova"}, {"subject": "gpu: nova-core: switch to the r000 GSP firmware", "ver": "v1", "owner": "Alexandre Courbot", "state": "respin", "posted": "2026-12-03", "steps": ["respin", "review"], "url": "https://lore.kernel.org/r/20261203-b4-r000-switch-v1-0-b1463ec6dae2@nvidia.com", "patches": 15, "rb": [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15], "reviewers": ["Eliot Courtney", "Timur Tabi", "Zhi Wang"], "last": "2026-12-07", "history": [[1, "2026-12-03"]], "after": [], "short": "r000 switch", "note": "Moves nova-core from the r570 to the ABI-stable r000 GSP firmware interface (OpenRM 6xx); the vGPU manager, the TLV heap sizes, the GSP_INIT timeouts and the compute-properties uAPI build on it; nothing in it is shared with Tyr.", "otherTags": "11 of the 15 patches are John Hubbard's. Timur Tabi's Reviewed-by on 6 and 15 and Zhi Wang's on 15 are carried in the trailers; Eliot Courtney's on 8, 13 and 15 come with a question or a requested change.", "afterNote": {}, "also": "Eliot Courtney's NVKV dead_code build fix (1 patch, 4 Dec, not applied): without it GSP_INIT fails to build with rustc before 1.97.", "risk": "Posted 3 Dec. Eliot Courtney reviewed all but 2 (GSP_INIT) and 12 (the switch itself); Danilo Krummrich and John Hubbard have not replied. A v2 is certain: Alexandre will add Alok Kumar's GSP_INIT timeouts patch, Eliot's questions on 2/15 (missing GSP_INIT keys, reply size) are open, Sashiko reports a High issue on 12/15, and the build needs Eliot's NVKV fix. The default three-week respin for 15 patches is slower than this author: his r000 staging series went from v1 to applied in 5 days (27 Nov to 2 Dec). Whether it makes the 7.5 pull (cut-off 12 Dec) is not stated.", "pace": {"review": 7, "author": 8, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "nova-r000-switch", "project": "nova"}, {"subject": "Introduce NVIDIA vGPU manager", "ver": "v6", "owner": "Alok Kumar", "url": "https://lore.kernel.org/r/cover.1796191007.git.alkumar@nvidia.com", "patches": 34, "rb": [1, 2, 3], "reviewers": ["Eliot Courtney", "Alexandre Courbot"], "otherTags": "Alexandre Courbot's Reviewed-by on 2 is carried from v4; Eliot Courtney's on 3 comes with two requested changes.", "state": "review", "posted": "2026-12-02", "last": "2026-12-05", "history": [[1, "2026-09-05"], [2, "2026-09-14"], [3, "2026-09-28"], [4, "2026-11-06"], [5, "2026-11-24"], [6, "2026-12-02"]], "steps": ["review", "respin", "review", "wait"], "after": ["nova-r000-switch"], "afterNote": {"nova-r000-switch": "Alexandre Courbot on v4: 'this depends on the r000 series'; on 2 Dec he places the vGPU patches 'after the r000 switch'."}, "risk": "34 patches. Danilo Krummrich rejects SharedGpuMm again on v6 (14/34: unnecessary after a rebase on drm-rust-next, which has his GpuMm locking since 1 Dec) and asks for changes to the VRAM, BAR mapping and command types (10-13, 20-22), so a v7 comes; 23-34 have no review on v6 yet. It waits on the r000 switch (v1 posted 3 Dec), which carries Zhi Wang's 'populate VF information in GSP_INIT', also v6's 1/34.", "note": "nova-core vGPU manager; BAR1 moves to typed Mmio views of the kernel I/O API, and Danilo Krummrich's review steers its VRAM types to pin-init initializers (impl PinInit) and borrowed lifetimes, the tools Tyr uses.", "open": true, "short": "vGPU manager", "pace": {"review": 5, "author": 15, "nReview": 3, "nAuthor": 5, "source": "series"}, "id": "nova-vgpu-mgr", "project": "nova"}, {"subject": "Rust: add runtime PM support", "ver": "v6", "owner": "Beata Michalska", "state": "review", "posted": "2026-11-24", "steps": ["respin", "review"], "url": "https://lore.kernel.org/r/20261124113555.2480381-1-beata.michalska@arm.com", "patches": 3, "rb": [], "reviewers": [], "history": [[1, "2026-05-14"], [2, "2026-07-21"], [3, "2026-08-26"], [4, "2026-10-05"], [5, "2026-10-26"], [6, "2026-11-24"]], "note": "Its Tyr patch is marked DO NOT MERGE. Its Tyr example calls prepare_enable(), which the clk rework removes, so whichever lands second has to adapt.", "last": "2026-11-30", "via": {"tree": "driver core or PM (not stated on the list)"}, "open": true, "risk": "Six versions since May with no Reviewed-by, Acked-by or Tested-by on any patch. The PM maintainer replied for the first time on 27 Nov with API objections and says he cannot yet judge the Rust part, and Danilo asked for a per-bus registration on 28 Nov; on 30 Nov the author took Rafael's API points for a v7 (no RPM_NOWAIT, guards reworked, ResumeScope probably dropped) and agreed to a call, but did not answer the per-bus request. Not before Linux 7.6 on this record.", "short": "runtime PM", "pace": {"review": 16, "author": 23, "nReview": 5, "nAuthor": 5, "source": "series"}, "id": "rpm", "project": "deps"}, {"subject": "Rust VFIO PCI support", "ver": "v5", "owner": "Simon Song", "url": "https://lore.kernel.org/r/20261204041727.4021092-1-xinmengs@nvidia.com", "patches": 4, "rb": [1, 2, 3], "reviewers": ["Danilo Krummrich", "Gary Guo"], "otherTags": "Alice Ryhl's Acked-by on 3 (rust: mm). Gary Guo's Reviewed-by on 1 asks for two lines to change. v3 1-5 (rust: pci) went in through driver-core topic/pci-sriov-7.5-rc1 (24 Nov) and are in drm-rust-next since 26 Nov. The nova-core and VFIO driver patches (v4 4-5) moved to their own series (nova-vgpu-vfio).", "state": "respin", "posted": "2026-12-04", "last": "2026-12-07", "history": [[2, "2026-10-23"], [3, "2026-11-19"], [4, "2026-11-27"], [5, "2026-12-04"]], "steps": ["respin", "review"], "after": [], "afterNote": {}, "risk": "Danilo Krummrich (7 Dec) asks for structural changes to 4/4 (Registration holds the registration data pinned and is built by an impl PinInit, the PCI helpers become separate patches) and a MAINTAINERS entry for 2/4, so a v6 is due. Alex Williamson (VFIO) has not replied on v4 or v5 of the abstractions, and the tree that takes them is not stated.", "note": "Rust VFIO abstractions (rust/kernel/vfio) for nova-core's vGPU; Danilo Krummrich's review moves Registration to pin-init (#[pin_data], impl PinInit), as Tyr does; runtime PM stays deferred until Beata Michalska's Rust runtime PM series (Tyr's rpm) and its PCI bus handling land.", "open": false, "short": "Rust VFIO PCI", "pace": {"review": 9, "author": 8, "nReview": 4, "nAuthor": 4, "source": "series"}, "id": "nova-vfio-vgpu", "project": "nova"}, {"subject": "vfio/nova-vgpu: add the NVIDIA VFIO variant driver", "ver": "v5", "owner": "Simon Song", "state": "respin", "posted": "2026-12-04", "steps": ["respin", "review", "wait"], "url": "https://lore.kernel.org/r/20261204144900.286240-1-xinmengs@nvidia.com", "patches": 2, "rb": [], "reviewers": [], "last": "2026-12-05", "history": [[2, "2026-10-23"], [3, "2026-11-19"], [4, "2026-11-27"], [5, "2026-12-04"]], "after": ["nova-vfio-vgpu", "nova-vgpu-mgr"], "short": "nova-vgpu VFIO driver", "note": "The NVIDIA vGPU VFIO variant driver and nova-core's typed SR-IOV PF interface, split from the VFIO series at v5 (through v4 they were patches 4-5 there); nothing in it is used by Tyr.", "afterNote": {"nova-vfio-vgpu": "Cover: the series depends on 'v5 of the Rust VFIO PCI abstractions'.", "nova-vgpu-mgr": "Cover: it depends on 'v6 of the vGPU manager series'."}, "open": true, "risk": "Alex Williamson (VFIO) asked on 4 Dec to drop the built-in VFIO_PCI_CORE requirement (Danilo Krummrich proposed separate Rust VFIO Kconfig options) and suggested exposing the full VF BAR1 with its unused part excluded (Manish Honap's excluded-ranges series) instead of clamping it, which would cut the driver down to open/close/reset; Sashiko reports a High issue on 2/2. It waits on the VFIO abstractions (v6 due) and the vGPU manager (v7 due, itself after the r000 switch), and the tree is not stated.", "pace": {"review": 9, "author": 8, "nReview": 4, "nAuthor": 4, "source": "series"}, "id": "nova-vgpu-vfio", "project": "nova"}, {"subject": "gpu: nova-core: add fwctl driver for firmware control interface", "ver": "v4", "owner": "Alok Kumar", "url": "https://lore.kernel.org/r/cover.1796197508.git.alkumar@nvidia.com", "patches": 1, "rb": [], "reviewers": [], "state": "review", "posted": "2026-12-02", "last": "2026-12-02", "history": [[1, "2026-03-05"], [2, "2026-11-06"], [3, "2026-11-24"], [4, "2026-12-02"]], "steps": ["review", "wait"], "after": ["nova-vgpu-mgr"], "afterNote": {"nova-vgpu-mgr": "v4 cover: 'This series is based on: [PATCH v6 00/34] Introduce NVIDIA vGPU manager'."}, "risk": "No reply on v4. It waits on the 34-patch vGPU manager, whose v6 drew change requests from Danilo Krummrich on 4-5 Dec, so a v7 of that comes first. Of the fwctl maintainers only Zhi Wang, the patch's author and the Rust fwctl maintainer, has commented (on v3); the tree for the include/uapi/fwctl change is not stated.", "note": "fwctl uAPI for vGPU type management in nova-core; it borrows the GSP command queue through pin-init self-reference, the pattern Tyr is adopting.", "open": true, "short": "fwctl driver", "pace": {"review": 14, "author": 82, "nReview": 2, "nAuthor": 3, "source": "series"}, "id": "nova-fwctl", "project": "nova"}]}, {"title": "Nova: GSP heap and timeouts", "rows": [{"subject": "Transition nova-core to use TLV variables for heap sizes", "ver": "v5", "owner": "Timur Tabi", "url": "https://lore.kernel.org/r/20261130194045.358943-1-ttabi@nvidia.com", "patches": 7, "rb": [1, 2, 3, 4, 5, 6, 7], "reviewers": ["Eliot Courtney"], "state": "review", "posted": "2026-11-30", "last": "2026-11-30", "history": [[1, "2026-11-10"], [2, "2026-11-16"], [3, "2026-11-21"], [4, "2026-11-25"], [5, "2026-11-30"]], "steps": ["review", "wait"], "risk": "v5 fixes what v4 missed and carries Eliot Courtney's Reviewed-by on all 7, but nobody has replied to it, and Alexandre Courbot and Danilo Krummrich have not replied on any version. It is based on Alex's r000_rebase_all branch, so it waits on the r000 switch (v1 posted 3 Dec); whether that branch holds more than the posted switch is not said.", "note": "Nova firmware heap sizing read from GSP-RM TLVs (r615+); nothing in it is shared with Tyr.", "open": false, "short": "TLV heap sizes", "after": ["nova-r000-switch"], "afterNote": {"nova-r000-switch": "v5 cover: 'This patch set is based on Alex's r000_rebase_all branch'; Eliot Courtney on the switch's 8/15 expects this series 'will come after the switch to r000'."}, "pace": {"review": 3, "author": 3, "nReview": 3, "nAuthor": 4, "source": "series"}, "id": "nova-tlv-heap", "project": "nova"}, {"subject": "gpu: nova-core: populate GSP_INIT timeout defaults", "ver": "v1", "owner": "Alok Kumar", "url": "https://lore.kernel.org/r/20261117061053.915254-1-alkumar@nvidia.com", "patches": 1, "rb": [1], "reviewers": ["Alistair Popple", "Eliot Courtney", "Alexandre Courbot"], "state": "ready", "posted": "2026-11-17", "last": "2026-12-04", "history": [[1, "2026-11-17"]], "steps": ["wait"], "after": ["nova-r000-switch"], "afterNote": {"nova-r000-switch": "Alexandre Courbot (4 Dec): 'I'll take this as part of the r000 switch series' so that it lands before the switch."}, "risk": "Reviewed by three, and the nova-core maintainer will carry it in the next version of the r000 switch series, so it lands with that series, whose date is open. The TLV heap-size series its cover was based on is no longer on its path: the switch v1 contains no TLV patches, and Eliot Courtney expects the TLV series after the switch.", "note": "vGPU GSP_INIT parameters for nova-core; nothing shared with Tyr.", "open": false, "short": "GSP_INIT timeouts", "otherTags": "Tested-by from Alistair Popple.", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "nova-gsp-timeouts", "project": "nova"}]}, {"title": "Nova: other", "rows": [{"subject": "gpu: nova-core: use Init for firmware initialization", "ver": "v2", "owner": "Danilo Krummrich", "url": "https://lore.kernel.org/r/20261122171353.963020-1-dakr@kernel.org", "patches": 1, "rb": [1], "reviewers": ["Eliot Courtney", "Alexandre Courbot"], "otherTags": "v1 (posted as 2/2 after the scatterlist patch) had Reviewed-by from Alexandre Courbot and Philipp Stanner.", "state": "merged", "posted": "2026-11-22", "last": "2026-11-26", "history": [[1, "2026-11-14"], [2, "2026-11-22"]], "steps": [], "risk": "Applied to driver-core-next, not drm-rust-next, and queued for the 7.5 merge window; drm-rust-next has it from 7.5-rc1 unless a shared tag brings it earlier, which nobody has said.", "note": "nova-core follow-up to the scatterlist device-lifetime rework; Tyr shares the bound-lifetime DMA model but does not use SGTable directly.", "short": "Init for firmware init", "merged": "2026-11-26", "via": {"tree": "driver-core"}, "pace": {"review": 5, "author": 3, "nReview": 1, "nAuthor": 1, "source": "series"}, "id": "nova-fw-init", "project": "nova"}, {"subject": "nova/nouveau: add configs/module options to control binding behaviour (v2)", "ver": "v5", "owner": "Dave Airlie", "url": "https://lore.kernel.org/r/20261207-nova-nouveau-gsp-v5-0-44e7c28a72a5@redhat.com", "patches": 3, "rb": [], "reviewers": [], "state": "review", "posted": "2026-12-07", "last": "2026-12-07", "history": [[1, "2026-11-19"], [2, "2026-11-23"], [3, "2026-11-24"], [4, "2026-12-03"], [5, "2026-12-07"]], "steps": ["review", "respin", "review"], "risk": "No Reviewed-by on any of five versions. v4 took Danilo Krummrich's single Kconfig option and he offered to adjust its dependency on apply; v5 (7 Dec) moves the option to nouveau's side (DRM_NOUVEAU_BIND_GSP), which John Hubbard asked the same day to undo, while Danilo has no strong preference. v5 adds a nouveau ACPI patch (1/3) on which Sashiko reports 7 issues, 2 of them High, not answered yet, so another version is likely. Lyude Paul (nouveau co-maintainer) has not replied in the fetched mail; the tree is not stated (nouveau goes through drm-misc, nova-core through drm-rust-next).", "note": "Which driver binds GSP-capable NVIDIA GPUs when nova-core and nouveau are both built; nothing in it is shared with Tyr.", "open": false, "short": "nova/nouveau binding options", "pace": {"review": 2, "author": 3, "nReview": 3, "nAuthor": 4, "source": "series"}, "id": "nova-bind-opts", "project": "nova"}, {"subject": "drm/nova: make unstable uAPI use explicit", "ver": "v1", "owner": "Danilo Krummrich", "url": "https://lore.kernel.org/r/20261019212535.88390-1-dakr@kernel.org", "patches": 3, "rb": [], "reviewers": [], "otherTags": "Acked-by Faith Ekstrand and Mel Henning on 1/3; 1/3 applied to drm-rust-next (4e85d5f62ec4) on 2026-11-01; 2/3 and 3/3 open.", "state": "respin", "posted": "2026-10-19", "last": "2026-11-01", "history": [[1, "2026-10-19"]], "steps": ["respin", "review"], "risk": "No mail on 2/3 and 3/3 since 2026-11-01 and no new version; Gary asked for a rename in 2/3. Whether they are still planned is not said.", "note": "2/3 adds a Rust kernel-taint abstraction (rust/kernel/panic.rs) that any driver, Tyr included, could use; the rest is nova-drm uAPI policy.", "short": "unstable uAPI opt-in", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "nova-uapi-optin", "project": "nova"}, {"subject": "gpu: nova-core: mm: reserve room for every prepared page table page", "ver": "v2", "owner": "Vladislav Zaharov", "url": "https://lore.kernel.org/r/20261114043535.158583-1-vladazaharova2018@gmail.com", "patches": 1, "rb": [], "reviewers": [], "state": "review", "posted": "2026-11-14", "last": "2026-11-14", "history": [[1, "2026-11-13"], [2, "2026-11-14"]], "steps": ["review"], "risk": "No human reply in the fetched mail after 11 days.", "note": "Fix to nova-core's own VMM page-table pre-allocation; Tyr maps through io-pgtable, so nothing is shared.", "short": "page-table reservation fix", "pace": {"review": 13, "author": 1, "nReview": 0, "nAuthor": 1, "source": "series+size"}, "id": "nova-mm-pt-reserve", "project": "nova"}, {"subject": "gpu: nova-core: prepare GpuMm for shared access", "ver": "v1", "owner": "Danilo Krummrich", "state": "merged", "posted": "2026-11-26", "steps": [], "url": "https://lore.kernel.org/r/20261126213652.3716162-1-dakr@kernel.org", "patches": 4, "rb": [1, 2, 3, 4], "reviewers": ["Alexandre Courbot"], "last": "2026-12-01", "history": [[1, "2026-11-26"]], "after": [], "short": "GpuMm shared access", "note": "nova-core memory manager: PRAMIN gets its own lock so GpuMm needs no global lock, kept within the DMA fence signalling rules that also bind Tyr's job path; GpuMm is pin-initialised in place, as Tyr does with pin-init.", "risk": "", "merged": "2026-12-01", "pace": {"review": 22, "author": 19, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "nova-mm-shared", "project": "nova"}, {"subject": "gpu: nova-core: migrate to `kernel::num::casts`", "ver": "v1", "owner": "Gary Guo", "state": "merged", "posted": "2026-11-30", "steps": [], "url": "https://lore.kernel.org/r/20261130-dev-nova-num-v1-1-6f8e19907b9d@garyguo.net", "patches": 1, "rb": [1], "reviewers": ["Alexandre Courbot"], "last": "2026-12-04", "history": [[1, "2026-11-30"]], "after": [], "short": "nova num casts", "note": "Removes nova-core's private num module in favour of kernel::num::casts (FromSafeCast, the Arch variants, cv!), which Tyr already uses (drivers/gpu/drm/tyr/file.rs).", "risk": "", "merged": "2026-12-04", "pace": {"review": 13, "author": 18, "nReview": 0, "nAuthor": 0, "source": "size"}, "id": "nova-num-casts", "project": "nova"}]}]};
+  if (!PLAN) return;
+
+  const STATE = {
+    merged: ['Merged', 'chip-done'],
+    ready: ['Ready', 'chip-ok'],
+    review: ['Needs review', 'chip-review'],
+    respin: ['New version expected', 'chip-respin'],
+  };
+  STATE.discuss = STATE.review;
+  const STEP = { review: 'review', respin: 'new version', wait: 'waits', discuss: 'review', slip: 'slip', write: 'write', post: 'post' };
+  const LOOK = { discuss: 'review' };
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DAY = 86400000;
+  const AXIS_H = 46, GROUP_H = 14, ROW_H = 70, BAR_H = 20, R = 7, SQ = 5.5, FOOT_H = 26;
+  const MARK_GAP = 6;
+  const RAIL_X0 = 7, RAIL_TRACK = 10, RAIL_END = 4, RAIL_HEAD = 6.5, RAIL_GAP = 3;
+  const NS = 'http://www.w3.org/2000/svg';
+  const QUIET_DAYS = 10;
+
+  const day = (s) => { const p = s.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+  const short = (t) => { const d = new Date(t); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
+  const long = (t) => short(t) + ' ' + new Date(t).getUTCFullYear();
+  const nextMonday = (t) => t + (((8 - new Date(t).getUTCDay()) % 7) || 7) * DAY;
+  const weekOf = (t) => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+  const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+  const missing = (r) => { const have = new Set(r.rb || []), out = []; for (let i = 1; i <= r.patches; i++) if (!have.has(i)) out.push(i); return out; };
+  const ranges = (xs) => {
+    const out = [];
+    let a = null, b = null;
+    const flush = () => { if (a != null) out.push(a === b ? String(a) : a + '-' + b); };
+    for (const n of xs) { if (a != null && n === b + 1) { b = n; } else { flush(); a = b = n; } }
+    flush();
+    return out.join(', ');
+  };
+  const needs = (r) => { const m = missing(r); return !m.length ? 'none' : m.length === r.patches && r.patches > 2 ? 'all ' + r.patches : ranges(m); };
+  const rbText = (r) => {
+    const n = (r.rb || []).length, who = (r.reviewers || []).join(', '), other = r.otherTags ? '\n' + r.otherTags + '.' : '';
+    if (!n) return 'No Reviewed-by yet on ' + (r.patches === 1 ? 'the patch' : 'any of the ' + r.patches + ' patches') + '.' + other;
+    const part = n === r.patches ? (n === 1 ? 'the patch' : 'all ' + n + ' patches') : n + ' of ' + r.patches + ' patches';
+    return 'Reviewed-by on ' + part + (who ? ', from ' + who : '') + '.' + (n < r.patches ? '\nStill without one: ' + ranges(missing(r)) + '.' : '') + other;
+  };
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const sv = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+  const parts = (s) => {
+    s = String(s);
+    if ((s.match(/`/g) || []).length % 2) return [{ t: s, code: false }];
+    return s.split('`').map((t, i) => ({ t: t, code: i % 2 === 1 })).filter((p) => p.t);
+  };
+  const rich = (node, s) => { for (const p of parts(s)) node.append(p.code ? el('code', '', p.t) : p.t); return node; };
+  const svRich = (node, s) => { for (const p of parts(s)) node.append(p.code ? sv('tspan', { class: 'pl-code' }, p.t) : p.t); return node; };
+  const measure = document.createElement('canvas').getContext('2d');
+  const fontOf = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'sans-serif';
+  const textW = (s, size) => parts(s).reduce((w, p) => {
+    measure.font = p.code ? '500 ' + (size - 1) + 'px ' + fontOf('--font-mono') : '400 ' + size + 'px ' + fontOf('--font-title');
+    return w + measure.measureText(p.t).width;
+  }, 0);
+
+  const today = day(PLAN.asOf), t0 = day(PLAN.start), cutoff = day(PLAN.cutoff);
+  const rows = [], byId = {};
+  for (const g of PLAN.groups) for (const r of g.rows) { rows.push(r); byId[r.id] = r; }
+  const PR = PLAN.predicted && PLAN.predicted.releases ? PLAN.predicted : null;
+  for (const r of PR ? PR.guesses || [] : []) { r.guess = true; byId[r.id] = r; }
+
+  const shown = { tyr: true, deps: true, nova: false, suggest: true };
+  const projectOf = (r) => r.project || 'tyr';
+  let neededMerged = new Set();
+  function mergedNeeded(list) {
+    const keep = new Set();
+    const up = (x) => { for (const p of byId[x].after || []) if (byId[p] && !keep.has(p)) { keep.add(p); up(p); } };
+    for (const r of list) if (!r.merged && shown[projectOf(r)] !== false) up(r.id);
+    return keep;
+  }
+  const isShown = (r) => shown[projectOf(r)] !== false && (!r.merged || neededMerged.has(r.id));
+  const name = (r) => r.subject + (r.ver ? ' ' + r.ver : '');
+  const nick = (r) => r.short || r.subject;
+
+  const RULE = Object.assign({ use: 'median', last: 3 }, PLAN.respinRule || {});
+  const cadence = (r) => {
+    const h = (r.history || []).slice().sort((a, b) => a[0] - b[0]);
+    const all = [];
+    for (let i = 1; i < h.length; i++) all.push((day(h[i][1]) - day(h[i - 1][1])) / DAY / (h[i][0] - h[i - 1][0]));
+    if (!all.length) return null;
+    const gaps = RULE.last ? all.slice(-RULE.last) : all;
+    const sorted = gaps.slice().sort((a, b) => a - b), mid = sorted.length >> 1;
+    const days = RULE.use === 'mean' ? gaps.reduce((a, b) => a + b, 0) / gaps.length
+      : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    return { days: days, count: gaps.length };
+  };
+  const sizeDays = (patches) => (patches <= 3 ? 7 : patches <= 8 ? 14 : 21);
+  const SMALL = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'the', 'to', 'with']);
+  const clipped = (n) => {
+    const words = String(n).split(' '), out = [];
+    for (let k = words.length - 1; k >= 1; k--) {
+      const keep = words.slice(0, k);
+      if (SMALL.has(keep[k - 1].toLowerCase()) || (k === 1 && keep[0].replace(/`/g, '').length < 6)) continue;
+      out.push(keep.join(' ') + '\u2026');
+    }
+    return out;
+  };
+  const neededBy = (id) => (cur ? cur.rows : rows).filter((r) => (r.after || []).includes(id));
+
+  const slip = {};
+  let selected = null, drag = null, suppressClick = false, cur = null;
+
+  const waitsOn = (a, b, seen = new Set()) => (byId[a] ? (byId[a].after || []).some((q) => q === b || (!seen.has(q) && (seen.add(q), waitsOn(q, b, seen)))) : false);
+  const later = (p, at, cur, curAt) => at > curAt || (cur != null && at === curAt && waitsOn(p, cur));
+  function project(slip, list) {
+    const out = {};
+    for (const r of list || rows) {
+      const o = { segs: [], end: null, merge: null, blocker: null, binds: [] };
+      out[r.id] = o;
+      if (r.merged) { o.merge = o.avail = day(r.merged); continue; }
+      let t = today, version = r.posted ? day(r.posted) : today, waited = false;
+      const dated = !r.open && !(r.after || []).some((p) => out[p] && out[p].avail == null);
+      (r.steps || []).forEach((s, i) => {
+        const floor = i === 0 ? nextMonday(today) : t + 7 * DAY;
+        if (s === 'wait' || s.indexOf('wait-version:') === 0 || s.indexOf('wait-merge:') === 0) {
+          let e = t, what = null;
+          if (s === 'wait') {
+            for (const p of r.after || []) if (out[p] && out[p].avail != null && later(p, out[p].avail, what, e)) { e = out[p].avail; what = p; }
+          } else if (s.indexOf('wait-merge:') === 0) {
+            what = s.slice(11);
+            if (out[what] && out[what].avail != null && out[what].avail > e) e = out[what].avail;
+          } else {
+            what = s.slice(13);
+            const q = out[what], seg = q && q.segs.find((x) => x.s === 'respin');
+            e = seg ? seg.b : q && q.merge != null ? q.merge : t;
+          }
+          if (e <= t) return;
+          o.segs.push({ s: 'wait', a: t, b: e, what: what, version: s !== 'wait' });
+          if (what) o.binds.push({ p: what, at: e, kind: s.indexOf('wait-version:') === 0 ? 'version' : 'wait' });
+          t = e;
+          waited = true;
+          return;
+        }
+        let e = floor;
+        if (s === 'write' || s === 'post') { e = Math.max(floor, t + (r.days || (s === 'post' ? 7 : 2 * sizeDays(r.patches || 3))) * DAY); version = e; }
+        if (s === 'respin') {
+          const c = cadence(r);
+          e = Math.max(floor, r.respinDays ? t + r.respinDays * DAY : c ? version + Math.round(c.days) * DAY : t + sizeDays(r.patches) * DAY);
+          version = e;
+        }
+        if (dated && !r.guess && r.posted && s !== 'write' && s !== 'post') {
+          if (i === 0) e = Math.max(e, today + (today - day(r.posted)));
+          else if (r.pace) e = t + Math.max(7, s === 'respin' ? r.pace.author : r.pace.review) * DAY;
+          if (s === 'respin') version = e;
+        }
+        o.segs.push({ s: s, a: t, b: e });
+        t = e;
+        waited = false;
+      });
+      const pushed = slip[r.id] || 0;
+      if (pushed > 0) { o.segs.push({ s: 'slip', a: t, b: t + pushed * DAY }); t += pushed * DAY; waited = false; }
+      o.end = t;
+      if (r.open) continue;
+      let m = !o.segs.length ? today + DAY : waited ? t : t + 3 * DAY;
+      o.own = m;
+      const undated = (r.after || []).find((p) => out[p] && out[p].avail == null);
+      if (undated) { o.undated = undated; o.binds = []; continue; }
+      for (const p of r.after || []) if (out[p] && out[p].avail != null && later(p, out[p].avail, o.blocker, m)) { m = out[p].avail; o.blocker = p; }
+      if (o.blocker) {
+        o.binds.push({ p: o.blocker, at: m, kind: 'merge' });
+        o.segs.push({ s: 'wait', a: t, b: m, what: o.blocker });
+      }
+      o.merge = m;
+      o.avail = arrive(r, m);
+      o.binds = o.binds.filter((b) => !o.binds.some((c) => c !== b && c.p === b.p && c.at > b.at));
+    }
+    return out;
+  }
+  const nextCutoff = PLAN.nextCutoff ? day(PLAN.nextCutoff) : null;
+  const pastCuts = (PLAN.pastCutoffs || []).map((c) => ({ t: day(c.date), release: c.release }));
+  const pastRelease = (m) => { const c = pastCuts.find((q) => m <= q.t); return c ? c.release : null; };
+  function release(m) { return pastRelease(m) || (m <= cutoff ? PLAN.release : nextCutoff != null && m > nextCutoff ? 'later' : PLAN.nextRelease); }
+  function unsure(id, info, seen = new Set()) {
+    const r = byId[id];
+    if (!r || seen.has(id)) return null;
+    seen.add(id);
+    if (r.risk || r.guess) return id;
+    for (const b of (info[id] && info[id].binds) || []) if (unsure(b.p, info, seen)) return b.p;
+    return null;
+  }
+  function arrive(r, m) {
+    if (!r.via) return m;
+    if (r.via.tag) return m + 7 * DAY;
+    const rc1 = (PLAN.rc1 || {})[release(m)];
+    return rc1 ? Math.max(m, day(rc1)) : m;
+  }
+  const base = project({});
+  const week0 = weekOf(today);
+
+  const cvWeeks = Math.max(PLAN.weeks, Math.ceil((cutoff + 7 * DAY - t0) / (7 * DAY)));
+  const t1 = t0 + cvWeeks * 7 * DAY;
+  let cvT0 = t0;
+  const firstLine = (from) => Math.min(today, ...(PLAN.cutoffs || []).map((c) => day(c.date)).filter((t) => t >= from));
+  while (firstLine(cvT0) - cvT0 < 0.12 * (t1 - cvT0) && t0 - cvT0 < 4 * 7 * DAY) cvT0 -= 7 * DAY;
+  const cvCuts = (PLAN.cutoffs || []).map((c) => ({ t: day(c.date), label: 'rc6' })).filter((c) => c.t >= cvT0 && c.t < t1);
+  const CV = { rows: rows, groups: PLAN.groups, t0: cvT0, t1: t1, weeks: Math.round((t1 - cvT0) / (7 * DAY)), every: 1, tags: PLAN.tags || [], cuts: cvCuts, cutoffs: cvCuts.map((c) => c.t), release: release, slip: slip, base: base, lineGap: 26, sidestep: 20 };
+  let PV = null;
+  if (PR) {
+    const groups = PR.groups.map((g) => ({ rows: g.rows.map((id) => byId[id]).filter(Boolean) }));
+    const list = [].concat(...groups.map((g) => g.rows));
+    const cuts = PR.releases.map((rel) => ({ t: day(rel.cutoff), label: rel.tag }));
+    const relP = (m) => { const i = cuts.findIndex((c) => m <= c.t); return pastRelease(m) || (i < 0 ? 'later' : PR.releases[i].name); };
+    const pt0 = PR.start ? day(PR.start) : t0;
+    PV = { rows: list, groups: groups, t0: pt0, t1: pt0 + PR.weeks * 7 * DAY, weeks: PR.weeks, every: PR.weeks > 18 ? 4 : 2, tags: PR.tags || [], cuts: cuts, cutoffs: cuts.map((c) => c.t), release: relP, guessArrows: true, slip: {}, base: project({}, list), lineGap: 12, sidestep: 12, leastOvershoot: true, shareSourceLanes: true };
+  }
+  const weekIdx = (t) => Math.floor((t - week0) / (7 * DAY));
+
+  function chainOf(id) {
+    const set = new Set([id]);
+    const up = (x) => { for (const p of byId[x].after || []) if (byId[p] && !set.has(p)) { set.add(p); up(p); } };
+    const down = (x) => { for (const r of neededBy(x)) if (!set.has(r.id)) { set.add(r.id); down(r.id); } };
+    up(id); down(id);
+    return set;
+  }
+
+  function taskPath(id, info, list) {
+    const setters = (x) => (info[x] ? info[x].binds.map((b) => b.p).concat(info[x].undated ? [info[x].undated] : []) : []);
+    const cls = { [id]: 'self' }, edges = new Set();
+    const driveUp = (x) => { for (const p of setters(x)) { edges.add(p + '>' + x); if (!cls[p]) { cls[p] = 'drive-up'; driveUp(p); } } };
+    const driveDown = (x) => { for (const r of list) if (setters(r.id).includes(x)) { edges.add(x + '>' + r.id); if (!cls[r.id]) { cls[r.id] = 'drive-down'; driveDown(r.id); } } };
+    driveUp(id); driveDown(id);
+    const seen = new Set([id]);
+    const up = (x) => { for (const p of byId[x].after || []) if (byId[p] && !seen.has(p)) { seen.add(p); cls[p] = cls[p] || 'up'; up(p); } };
+    const down = (x) => { for (const r of list) if ((r.after || []).includes(x) && !seen.has(r.id)) { seen.add(r.id); cls[r.id] = cls[r.id] || 'down'; down(r.id); } };
+    up(id); down(id);
+    return { id: id, cls: cls, edges: edges, strong: (x) => /^(self|drive-)/.test(cls[x] || '') };
+  }
+
+  function markdown(info) {
+    const esc = (s) => String(s).replace(/\|/g, '\\|');
+    const list = rows.filter(isShown);
+    const open = list.filter((r) => !r.merged);
+    const have = open.reduce((n, r) => n + (r.rb || []).length, 0), total = open.reduce((n, r) => n + (r.patches || 0), 0);
+    const out = ['**Tyr upstream status, ' + long(today) + '**', '',
+      'Target: Linux ' + PLAN.release + '. Cut-off: ' + PLAN.cutoffTag + ', ' + (PLAN.cutoffEstimated ? 'expected ' : '') + short(cutoff) + '.', '',
+      'Reviewed-by on ' + have + ' of ' + total + ' patches across ' + open.length + ' open series.', '',
+      '| # | Series | R-b | Needs R-b on | State | Waits on | Earliest merge | Owner |', '|---|---|---|---|---|---|---|---|'];
+    list.forEach((r, i) => {
+      const o = info[r.id];
+      const waits = (r.after || []).map((p) => (list.indexOf(byId[p]) >= 0 ? list.indexOf(byId[p]) + 1 : byId[p] ? name(byId[p]) : p)).concat(r.also ? [r.also] : []).join(', ');
+      const when = r.merged ? 'merged ' + short(o.merge) : o.merge == null ? 'no date yet' : 'week of ' + short(weekOf(o.merge)) + ' (' + release(o.merge) + ')' + (unsure(r.id, info) ? ' ?' : '')
+        + (r.via && o.avail > o.merge ? ', in drm-rust-next about ' + short(o.avail) : '');
+      const link = r.url ? '[' + esc(name(r)) + '](' + r.url + ')' : esc(name(r));
+      const done = r.merged || !r.patches;
+      out.push('| ' + [i + 1, link, done ? '' : '**' + (r.rb || []).length + '/' + r.patches + '**', done ? '' : needs(r), (STATE[r.state] || STATE.review)[0], esc(waits), when, esc(r.owner)].join(' | ') + ' |');
+    });
+    out.push('', '- R-b: patches with a Reviewed-by, out of the patches in the series. Needs R-b on: the patch numbers still without one.',
+      '- Waits on: the row that has to be merged first.',
+      '- Earliest merge: a week per step, a new version as fast as earlier ones came, nothing slipping. Nobody has committed to these dates. A "?" marks one that is more uncertain than the rest.');
+    const moved = list.filter((r) => Math.round((slip[r.id] || 0) / 7));
+    if (moved.length) out.push('- What-if applied: ' + moved.map((r) => name(r) + ' pushed by ' + plural(Math.round(slip[r.id] / 7), 'week')).join('; ') + '.');
+    return out.join('\n');
+  }
+
+  const root = document.getElementById('plan');
+  const detail = document.getElementById('detail');
+  const mdBox = document.getElementById('md');
+  const tip = document.getElementById('tip');
+  const undo = document.getElementById('undo');
+  let drawn = -1, lastInfo = null;
+  const rowH = {};
+  let rail = null, labEls = {}, lastRail = null, lastGeom = null;
+  let lastPath = null;
+
+  function planRail(order) {
+    const at = {}, nets = {};
+    order.forEach((r, i) => { at[r.id] = i; });
+    for (const r of order) for (const p of r.after || []) if (at[p] != null) (nets[p] = nets[p] || { p: p, deps: [] }).deps.push(r.id);
+    const list = Object.values(nets);
+    for (const n of list) { const ix = [at[n.p]].concat(n.deps.map((d) => at[d])); n.lo = Math.min(...ix); n.hi = Math.max(...ix); }
+    list.sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo) || a.lo - b.lo);
+    const done = [];
+    for (const n of list) {
+      let t = 0;
+      while (done.some((m) => m.t === t && m.lo <= n.hi && n.lo <= m.hi)) t++;
+      n.t = t;
+      done.push(n);
+    }
+    const tracks = list.length ? Math.max(...list.map((n) => n.t)) + 1 : 0;
+    return { nets: list, tracks: tracks, w: tracks ? RAIL_X0 + (tracks - 1) * RAIL_TRACK + RAIL_END : 0 };
+  }
+
+  function placeRail() {
+    const labels = root.querySelector('.pl-labels');
+    if (!labels) return;
+    const old = labels.querySelector('.pl-rail');
+    if (old) old.remove();
+    lastRail = null;
+    if (rail && rail.tracks) {
+      const box = labels.getBoundingClientRect();
+      const rel = (e) => { const b = e.getBoundingClientRect(); return { x1: b.left - box.left, x2: b.right - box.left, y1: b.top - box.top, y2: b.bottom - box.top }; };
+      const title = {}, rowsOut = [], texts = [];
+      let text = Infinity;
+      for (const id in labEls) {
+        const L = labEls[id];
+        if (!L.lab.isConnected) continue;
+        const s = rel(L.subj), lb = rel(L.lab);
+        const lh = parseFloat(getComputedStyle(L.subj).lineHeight) || s.y2 - s.y1;
+        title[id] = Math.round((s.y1 + Math.min(lh, s.y2 - s.y1) / 2) * 2) / 2;
+        rowsOut.push({ row: id, y1: lb.y1, y2: lb.y2, title: title[id] });
+        for (const e of [L.subj, L.meta, L.af]) if (e) { const b = rel(e); texts.push(Object.assign({ row: id }, b)); text = Math.min(text, b.x1); }
+      }
+      const tip = text - RAIL_GAP;
+      const link = (p, ds) => ({ 'data-p': p, 'data-d': ds.join(' ') });
+      const head = (y) => 'M' + tip + ',' + y + ' L' + (tip - RAIL_HEAD) + ',' + (y - 3.5) + ' L' + (tip - RAIL_HEAD) + ',' + (y + 3.5) + ' z';
+      const svg = sv('svg', { class: 'pl-rail', width: Math.ceil(tip + 1), height: Math.ceil(box.height), 'aria-hidden': 'true' });
+      const ground = sv('g', {}), hits = [], hot = {};
+      const lines = [], stubs = [], starts = [];
+      const nets = rail.nets.slice().sort((a, b) => !!byId[b.p].merged - !!byId[a.p].merged);
+      for (const n of nets) {
+        const xt = RAIL_X0 + n.t * RAIL_TRACK, y0 = title[n.p];
+        if (y0 == null) continue;
+        const done = byId[n.p].merged ? ' pl-rail-done' : '';
+        const deps = n.deps.filter((d) => title[d] != null).sort((a, b) => Math.abs(title[a] - y0) - Math.abs(title[b] - y0));
+        if (!deps.length) continue;
+        let from = y0;
+        deps.forEach((d, i) => {
+          const y = title[d];
+          if (Math.abs(y - from) > 0.5) {
+            ground.append(sv('line', Object.assign({ x1: xt, y1: Math.min(from, y), x2: xt, y2: Math.max(from, y), class: 'pl-rail-line' + done, 'stroke-dashoffset': Math.min(from, y) }, link(n.p, deps.slice(i)))));
+          }
+          from = y;
+        });
+        const far = title[deps[deps.length - 1]];
+        lines.push({ p: n.p, x: xt, y1: Math.min(y0, far), y2: Math.max(y0, far), merged: !!byId[n.p].merged });
+        ground.append(sv('line', Object.assign({ x1: xt, y1: y0, x2: tip, y2: y0, class: 'pl-rail-line' + done, 'stroke-dashoffset': xt }, link(n.p, deps))));
+        ground.append(sv('circle', Object.assign({ cx: xt, cy: y0, r: 2.5, class: 'pl-rail-start' + done }, link(n.p, deps))));
+        starts.push({ p: n.p, x: xt, y: y0, x2: tip });
+        for (const d of deps) {
+          const y = title[d];
+          ground.append(sv('line', Object.assign({ x1: xt, y1: y, x2: tip - RAIL_HEAD + 1, y2: y, class: 'pl-rail-line' + done, 'stroke-dashoffset': xt }, link(n.p, [d]))));
+          ground.append(sv('path', Object.assign({ d: head(y), class: 'pl-rail-head' + done }, link(n.p, [d]))));
+          const hit = sv('line', { x1: xt - 3, y1: y, x2: tip, y2: y, class: 'pl-rail-hit', 'data-id': d });
+          hits.push({ t: n.t, el: hit });
+          stubs.push({ from: n.p, to: d, x1: xt, x2: tip, y: y });
+          const route = 'M' + tip + ',' + y0 + ' H' + xt + ' V' + y + ' H' + (tip - RAIL_HEAD + 1);
+          for (const id of [n.p, d]) {
+            const g = hot[id] = hot[id] || sv('g', { class: 'pl-extra pl-rail-hot', 'data-group': id });
+            g.append(sv('path', { d: route, class: 'pl-rail-line' + done }), sv('path', { d: head(y), class: 'pl-rail-head' + done }));
+          }
+        }
+      }
+      svg.append(ground, ...Object.values(hot));
+      for (const h of hits.sort((a, b) => a.t - b.t)) svg.append(h.el);
+      labels.append(svg);
+      const at = rel(svg), chartEl = root.querySelector('.pl-chart');
+      lastRail = { origin: [at.x1, at.y1], box: at, tracks: rail.tracks, width: rail.w, text: text,
+        timeline: chartEl ? chartEl.getBoundingClientRect().left - box.left : box.width,
+        lines: lines, stubs: stubs, starts: starts, rows: rowsOut, texts: texts };
+    }
+    if (lastGeom) { lastGeom.rail = lastRail; root.dataset.geometry = JSON.stringify(lastGeom); }
+  }
+
+  function render(refocus, chartOnly) {
+    const V = cur = view === 'predicted' && PV ? PV : CV;
+    const rows = V.rows, t0 = V.t0, t1 = V.t1, release = V.release, slip = V.slip, base = V.base;
+    const info = lastInfo = project(slip, rows);
+    neededMerged = mergedNeeded(rows);
+    if (selected && byId[selected] && !isShown(byId[selected])) selected = null;
+    const relText = (m) => (release(m) === 'later' ? 'later than Linux ' + (V === PV ? PR.releases[PR.releases.length - 1].name : PLAN.nextRelease) : 'Linux ' + release(m));
+    if (!chartOnly) { hideTip(); syncControls(); }
+    const keep = chartOnly ? root.querySelector('.pl-chart') : null;
+    const labels = el('div', 'pl-labels'), chart = keep || el('div', 'pl-chart');
+    if (keep) keep.replaceChildren(); else { root.replaceChildren(); root.append(labels, chart); }
+
+    if (!chartOnly) {
+      labEls = {};
+      rail = V === CV ? planRail([].concat(...V.groups.map((g) => g.rows.filter(isShown)))) : null;
+      root.closest('.page').style.setProperty('--rail-w', (rail ? rail.w : 0) + 'px');
+    }
+    const pos = {}, bands = [], gaps = [];
+    let y = AXIS_H;
+    const spacer = el('div'); spacer.style.height = AXIS_H + 'px'; labels.append(spacer);
+    for (const g of V.groups) {
+      const visible = g.rows.filter(isShown);
+      if (!visible.length) continue;
+      if (y > AXIS_H) { const gap = el('div', 'pl-gap'); gap.style.height = GROUP_H + 'px'; labels.append(gap); bands.push(y); gaps.push(y); y += GROUP_H; }
+      for (const r of visible) {
+        const lab = el('div', 'pl-label' + (r.id === selected ? ' is-sel' : ''));
+        lab.dataset.id = r.id;
+        const safe = typeof r.url === 'string' && r.url.indexOf('https://') === 0;
+        const subj = rich(el(safe ? 'a' : 'span', 'subject'), r.subject);
+        if (safe) { subj.href = r.url; subj.target = '_blank'; subj.rel = 'noopener'; }
+        const meta = el('div', 'pl-meta');
+        const st = STATE[r.state] || STATE.review;
+        const chip = r.guess ? el('span', 'chip chip-guess', 'Suggestion') : el('span', 'chip ' + st[1], st[0]);
+        const m = el('span', 'meta');
+        if (projectOf(r) === 'nova') { meta.append(el('span', 'chip chip-nova', 'Nova')); }
+        if (r.guess) m.append(r.owner || 'unassigned');
+        else m.append(el('span', 'ver', r.ver), ' · ' + r.owner);
+        if (r.patches && !r.merged && !r.guess) {
+          m.append(' · R-b ' + (r.rb || []).length + '/' + r.patches);
+        }
+        meta.append(chip, m);
+        lab.append(subj, meta);
+        const deps = (r.after || []).concat(r.needsAlso || []).filter((q) => byId[q]);
+        let af = null;
+        if (deps.length) {
+          af = el('div', 'pl-after', 'after ');
+          deps.forEach((q, i) => {
+            const d = byId[q], s = rich(el('span', 'pl-dep'), nick(d) + (d.merged ? ' (merged)' : ''));
+            af.append(i ? ', ' : '', s);
+          });
+          lab.append(af);
+        }
+        labels.append(lab);
+        if (!chartOnly) labEls[r.id] = { lab: lab, subj: subj, meta: meta, af: af };
+        const h = chartOnly ? rowH[r.id] || ROW_H : Math.max(ROW_H, Math.ceil(lab.offsetHeight) + 12);
+        rowH[r.id] = h;
+        lab.style.height = h + 'px';
+        pos[r.id] = { top: y, h: h, yc: y + h / 2 };
+        bands.push(y); y += h;
+      }
+    }
+    const H = y + FOOT_H;
+    const W = Math.max(620, Math.floor(chart.clientWidth));
+    drawn = W;
+    const x = (t) => Math.round(((Math.min(t, t1) - t0) / (t1 - t0)) * W * 10) / 10;
+
+    const svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group',
+      'aria-label': 'Timeline of Tyr patch series from ' + short(t0) + ' to ' + short(t1 - DAY) + ', with the earliest merge of each series and arrows for what has to be merged first.' });
+    const defs = sv('defs', {});
+    const mk = sv('marker', { id: 'pl-ah', markerWidth: 10, markerHeight: 10, refX: 8, refY: 5, orient: 'auto', markerUnits: 'userSpaceOnUse' });
+    mk.append(sv('path', { d: 'M0,0 L10,5 L0,10 z', class: 'pl-arrowhead' }));
+    const mkd = sv('marker', { id: 'pl-ah-done', markerWidth: 10, markerHeight: 10, refX: 8, refY: 5, orient: 'auto', markerUnits: 'userSpaceOnUse' });
+    mkd.append(sv('path', { d: 'M0,0 L10,5 L0,10 z', class: 'pl-arrowhead-done' }));
+    const hatch = sv('pattern', { id: 'pl-hatch', width: 4, height: 4, patternUnits: 'userSpaceOnUse' });
+    hatch.append(sv('rect', { width: 4, height: 4, class: 'pl-hatch-bg' }), sv('path', { d: 'M0,0 L4,4 M-1,3 L1,5 M3,-1 L5,1', class: 'pl-hatch-line' }));
+    defs.append(mk, mkd, hatch); svg.append(defs);
+
+    const every = V.every;
+    for (let w = 0; w < V.weeks; w++) {
+      const t = t0 + w * 7 * DAY;
+      if (w) svg.append(sv('line', { x1: x(t), y1: 0, x2: x(t), y2: H - FOOT_H, class: 'pl-gridline' }));
+      if (w % every === 0) svg.append(sv('text', { x: x(t) + 6, y: 17, class: 'pl-axis' }, short(t)));
+    }
+    for (const tg of V.tags) {
+      const t = day(tg[0]);
+      if (t < t0 || t >= t1) continue;
+      svg.append(sv('text', { x: x(t + DAY) - 6, y: 36, 'text-anchor': 'end', class: 'pl-rc' }, tg[1]));
+    }
+    for (const b of gaps) svg.append(sv('rect', { x: 0, y: b, width: W, height: GROUP_H, class: 'pl-gapband' }));
+    for (const b of bands) svg.append(sv('line', { x1: 0, y1: b, x2: W, y2: b, class: 'pl-rowline' }));
+    svg.append(sv('line', { x1: 0, y1: H - FOOT_H, x2: W, y2: H - FOOT_H, class: 'pl-rowline' }));
+
+    const backs = sv('g', {}), under = sv('g', {}), marks = sv('g', {}), over = sv('g', {});
+    const occ = {}, shown = [], boxes = [];
+    const words = {};
+    const take = (id, a, b, y1, y2, kind) => {
+      (occ[id] = occ[id] || []).push([Math.min(a, b), Math.max(a, b), kind]);
+      boxes.push({ row: id, kind: kind, x1: Math.min(a, b), x2: Math.max(a, b), y1: y1, y2: y2 });
+    };
+    svg.append(backs, under, marks, over);
+    const vline = (t, cls) => under.append(sv('line', { x1: x(t), y1: AXIS_H - 4, x2: x(t), y2: H - FOOT_H + 6, class: cls, 'pointer-events': 'none' }));
+    for (const c of V.cutoffs) vline(c, 'pl-cutoff');
+    const vlines = [today].concat(V.cutoffs).map(x);
+
+    for (const r of rows) {
+      if (!pos[r.id]) continue;
+      const o = info[r.id], yc = pos[r.id].yc;
+      shown.push(r.id);
+      const rowCls = r.id === selected ? ' is-sel' : '';
+      const back = sv('g', { class: 'pl-row' + rowCls, 'data-id': r.id });
+      const g = sv('g', { class: 'pl-marks' + (r.guess ? ' pl-guess' : '') + rowCls, 'data-id': r.id });
+      const when = r.merged ? 'merged on ' + short(o.merge) : o.merge == null ? 'no merge date yet' : 'earliest merge in the week of ' + short(weekOf(o.merge)) + ', ' + relText(o.merge);
+      back.append(sv('rect', { x: 0, y: pos[r.id].top + 1, width: W, height: pos[r.id].h - 1, class: 'pl-hit' + (!r.merged && !r.open ? ' pl-dragrow' : ''), tabindex: 0, role: 'button',
+        'aria-pressed': r.id === selected ? 'true' : 'false', 'aria-label': name(r) + ', ' + (r.guess ? 'a suggestion' : (STATE[r.state] || STATE.review)[0]) + ', ' + when + '. Select to see details.' }));
+      backs.append(back);
+
+      const posted = r.guess ? today : day(r.posted), stop = r.merged ? o.merge : today, from = Math.max(posted, t0);
+      const lastMail = r.last ? day(r.last) : null;
+      const idle = !r.merged && lastMail != null && (today - lastMail) / DAY >= QUIET_DAYS;
+      const markX = !r.merged && (r.open || o.merge == null) ? null : o.merge >= t1 - 2 * DAY && !r.merged ? W - 64 : o.merge != null ? x(o.merge) : null;
+      if (stop > from) {
+        const edge = x(from) + (posted < t0 ? 2 : 0);
+        const end = markX != null ? Math.min(x(stop), markX - R - MARK_GAP) : x(stop);
+        const split = idle ? Math.max(edge, x(Math.max(lastMail, t0))) : end;
+        if (split > edge) g.append(sv('line', { x1: edge, y1: yc, x2: Math.min(split, end), y2: yc, class: 'pl-past' }));
+        if (idle && Math.min(x(stop) - 2, end) > split) g.append(sv('line', { x1: split, y1: yc, x2: Math.min(x(stop) - 2, end), y2: yc, class: 'pl-idle' }));
+        const hit = sv('line', { x1: x(from), y1: yc, x2: x(stop), y2: yc, class: 'pl-pasthit' }); g.append(hit);
+      }
+      if (r.guess) {  }
+      else if (!r.merged && posted >= t0 && (markX == null || Math.abs(x(posted) - markX) > R + 6)) { const dot = sv('circle', { cx: x(posted), cy: yc, r: 4, class: 'pl-dot' }); g.append(dot); take(r.id, x(posted) - 4, x(posted) + 4, yc - 4, yc + 4, 'dot'); }
+      else { g.append(sv('text', { x: 6, y: yc - 12, class: 'pl-note' }, r.merged ? 'merged ' + short(o.merge) : 'posted ' + short(posted))); take(r.id, 6, 6 + 13 * 6, yc - 21, yc - 9, 'label'); }
+
+      const noDate = o.noDate = r.open || (!r.merged && o.merge == null);
+      const offMerge = !noDate && o.merge != null && !r.merged && o.merge >= t1 - 2 * DAY;
+      const diamondX = !noDate && o.merge != null && !r.merged ? (offMerge ? W - 64 : x(o.merge)) : null;
+      const clip = Math.min(offMerge ? W - 76 : W, diamondX != null ? diamondX - R - MARK_GAP : W);
+      const lastSeg = !noDate && !r.merged && o.merge != null ? o.segs[o.segs.length - 1] : null;
+      let lastEnd = null;
+      const firstWork = o.segs.findIndex((q) => q.s !== 'wait');
+      for (const s of (r.guess ? (noDate ? [] : o.segs.filter((q, i) => q.s !== 'wait' || (firstWork >= 0 && i > firstWork))) : r.open ? o.segs.slice(0, 1) : o.segs)) {
+        if (s.a >= t1) continue;
+        const xa = x(s.a) + (s.a === today ? 3 : 1), xb = Math.min(x(s.b) - 1, clip), w = xb - xa;
+        if (w <= 1) continue;
+        if (s === lastSeg) lastEnd = xb;
+        const canDrag = !r.merged && !r.open;
+        const rect = sv('rect', { x: xa, y: yc - BAR_H / 2, width: w, height: BAR_H, rx: 4, class: 'pl-seg pl-seg-' + (LOOK[s.s] || s.s) + (canDrag ? ' pl-drag' : '') });
+        const wq = s.s === 'wait' && s.what && byId[s.what] ? byId[s.what] : null, wo = wq ? info[s.what] : null;
+        const wVer = !!(wq && s.version && wo && wo.segs.some((q) => q.s === 'respin' && q.b === s.b));
+        const nextV = wVer && /^v\d+$/.test(wq.ver || '') ? 'v' + (Number(wq.ver.slice(1)) + 1) : '';
+        g.append(rect);
+        take(r.id, xa, xa + w, yc - BAR_H / 2, yc + BAR_H / 2, 'bar');
+        const weeksPushed = Math.round((s.b - s.a) / (7 * DAY));
+        let label = s.s === 'slip' ? (weeksPushed ? '+' + weeksPushed + ' wk' : '') : STEP[s.s] || s.s;
+        const fits = (t) => textW(t, 11) + 10 <= w;
+        if (wq) label = ['waits for ' + nick(wq) + (nextV ? ' ' + nextV : '')].concat(wVer ? [] : clipped(nick(wq)).map((n) => 'waits for ' + n)).find(fits) || label;
+        if (label && fits(label)) {
+          g.append(svRich(sv('text', { x: xa + w / 2, y: yc + 4, 'text-anchor': 'middle', class: 'pl-seglabel pl-t-' + (LOOK[s.s] || s.s) }), label));
+          const tw = textW(label, 11);
+          (words[r.id] = words[r.id] || []).push([xa + w / 2 - tw / 2, xa + w / 2 + tw / 2]);
+        }
+      }
+
+      if (lastEnd != null && diamondX - R - MARK_GAP - lastEnd > 4) {
+        g.append(sv('line', { x1: lastEnd, y1: yc, x2: diamondX - R - MARK_GAP, y2: yc, class: 'pl-conn' }));
+        occ[r.id].push([lastEnd, diamondX - R - MARK_GAP, 'bar']);
+      }
+
+      if (noDate) {
+        const begin = r.guess ? today : r.open ? (o.segs.length ? o.segs[0].b : today) : o.end;
+        const xe = W - 84;
+        const x0 = Math.min(x(begin) + 3, xe);
+        if (xe - x0 > 4) g.append(sv('line', { x1: x0, y1: yc, x2: xe, y2: yc, class: 'pl-conn' }));
+        o.xm = xe;
+        g.append(sv('text', { x: W - 6, y: yc - 14, 'text-anchor': 'end', class: 'pl-note' }, 'no date yet'));
+        take(r.id, W - 72, W - 6, yc - 23, yc - 11, 'label');
+      } else if (o.merge != null) {
+        const off = offMerge, xm = off ? W - 64 : x(o.merge), isLate = o.merge > cutoff;
+        o.xm = xm;
+        if (!r.merged && !o.segs.length && xm - R - MARK_GAP > x(today)) g.append(sv('line', { x1: x(today), y1: yc, x2: xm - R - MARK_GAP, y2: yc, class: 'pl-conn' }));
+        const cls = r.merged ? 'pl-merged' : isLate ? 'pl-merge-late' : 'pl-merge';
+        o.pending = (r.after || []).filter((q) => byId[q] && !byId[q].merged);
+        const square = !r.merged && !o.pending.length;
+        o.mh = square ? SQ : R;
+        if (square) g.append(sv('rect', { x: xm - SQ, y: yc - SQ, width: 2 * SQ, height: 2 * SQ, class: cls }));
+        else g.append(sv('polygon', { points: [xm, yc - R, xm + R, yc, xm, yc + R, xm - R, yc].join(' '), class: cls }));
+        take(r.id, xm - R, xm + R, yc - R, yc + R, 'diamond');
+        let tag = null;
+        if (!r.merged) {
+          const tagText = release(o.merge) + (unsure(r.id, info) ? ' ?' : '');
+          const tagW = Math.ceil(textW(tagText, 11.5)) + 1;
+          const across = (a, b) => vlines.some((lx) => a - 2 < lx && b + 2 > lx);
+          const arrowIn = o.binds.some((b) => b.at === o.merge && pos[b.p]);
+          const arrowOut = rows.some((q) => pos[q.id] && (info[q.id].binds.some((b) => b.p === r.id && b.kind !== 'version') || (q.after || []).includes(r.id)));
+          const bareLeft = !(occ[r.id] || []).some(([a, c, kind]) => kind !== 'diamond' && a < xm - R - 3 && c > xm - R - 7 - tagW);
+          const clash = (t) => boxes.some((q) => q.row === r.id && q.kind !== 'bar' && q.kind !== 'diamond' && t.b[0] < q.x2 - 1 && t.b[1] > q.x1 + 1 && t.b[2] < q.y2 - 1 && t.b[3] > q.y1 + 1);
+          const cands = [];
+          if (!across(xm + R + 5, xm + R + 5 + tagW) && xm + R + 5 + tagW <= W - 4) cands.push({ x: xm + R + 5, y: yc + 4, a: 'start', b: [xm + R + 5, xm + R + 5 + tagW, yc - 8, yc + 4] });
+          if (!across(xm - tagW / 2, xm + tagW / 2) && !arrowIn) cands.push({ x: xm, y: yc - R - 6, a: 'middle', b: [xm - tagW / 2, xm + tagW / 2, yc - R - 15, yc - R - 4] });
+          if (!across(xm - tagW / 2, xm + tagW / 2) && !arrowOut) cands.push({ x: xm, y: yc + R + 14, a: 'middle', b: [xm - tagW / 2, xm + tagW / 2, yc + R + 4, yc + R + 15] });
+          if (!across(xm + 4, xm + 4 + tagW) && xm + 4 + tagW <= W - 4) {
+            const up = { x: xm + 4, y: yc - R - 6, a: 'start', b: [xm + 4, xm + 4 + tagW, yc - R - 15, yc - R - 4] };
+            const down = { x: xm + 4, y: yc + R + 14, a: 'start', b: [xm + 4, xm + 4 + tagW, yc + R + 4, yc + R + 15] };
+            if (arrowIn && !arrowOut) cands.push(down, up); else cands.push(up, down);
+          }
+          if (!across(xm - 4 - tagW, xm - 4) && xm - 4 - tagW >= 2) {
+            const up = { x: xm - 4, y: yc - R - 6, a: 'end', b: [xm - 4 - tagW, xm - 4, yc - R - 15, yc - R - 4] };
+            const down = { x: xm - 4, y: yc + R + 14, a: 'end', b: [xm - 4 - tagW, xm - 4, yc + R + 4, yc + R + 15] };
+            if (arrowIn && !arrowOut) cands.push(down, up); else cands.push(up, down);
+          }
+          if (xm + R + 5 + tagW > W - 4 || bareLeft) cands.push({ x: xm - R - 5, y: yc + 4, a: 'end', b: [xm - R - 5 - tagW, xm - R - 5, yc - 8, yc + 4] });
+          tag = cands.find((t) => !clash(t));
+          if (!tag) { const lx = across(xm + R + 5, xm + R + 5 + tagW) ? vlines.reduce((a, b) => (Math.abs(b - xm) < Math.abs(a - xm) ? b : a)) : x(today); tag = { x: lx + 4, y: yc + 4, a: 'start', b: [lx + 4, lx + 4 + tagW, yc - 8, yc + 4] }; }
+          g.append(sv('text', { x: tag.x, y: tag.y, 'text-anchor': tag.a, class: 'pl-tag ' + (isLate ? 'pl-tag-late' : 'pl-tag-ok') }, tagText));
+          take(r.id, tag.b[0], tag.b[1], tag.b[2], tag.b[3], 'label');
+        }
+        const tagEnd = tag && tag.a === 'start' ? tag.b[1] : xm + R;
+        if (!r.merged && r.via && o.avail > o.merge) {
+          if (o.avail < t1 - 2 * DAY) {
+            const xa = x(o.avail);
+            o.xa = xa;
+            const x1 = tagEnd + 4;
+            if (xa - 6 > x1) g.append(sv('line', { x1: x1, y1: yc, x2: xa - 6, y2: yc, class: 'pl-conn' }));
+            const sq = sv('circle', { cx: xa, cy: yc, r: 5, class: 'pl-arrive' });
+            take(r.id, xa - 5, xa + 5, yc - 5, yc + 5, 'diamond');
+            g.append(sq);
+          }
+        }
+        const hit = sv('circle', { cx: xm, cy: yc, r: 13, class: 'pl-mergehit' + (r.merged ? '' : ' pl-drag') });
+        hit.dataset.tip = r.merged ? 'Merged ' + short(o.merge) : 'Earliest merge: week of ' + short(weekOf(o.merge)) + ', ' + relText(o.merge);
+        g.append(hit);
+      }
+      marks.append(g);
+    }
+
+    const order = shown.slice(), idx = {};
+    order.forEach((id, i) => { idx[id] = i; });
+    const gapMid = (i) => (pos[order[i]].top + pos[order[i]].h + pos[order[i + 1]].top) / 2;
+    const blocked = [];
+    function laneFor(st, xp, xd, topA, topB, what, target, source) {
+      const lanes = st.lanes, targetLane = st.targetLane;
+      const mids = order.filter((id) => pos[id].top > topA && pos[id].top < topB);
+      const clearOfMarks = (xq) => xq > 4 && xq < W - 4 && vlines.every((lx) => Math.abs(xq - lx) > V.lineGap)
+        && !mids.some((id) => (occ[id] || []).some(([a, b, kind]) => !(st.overBars && kind === 'bar') && xq >= a - 6 && xq <= b + 6));
+      const clearOfLanes = (xq) => !lanes.some((l) => l.target !== target && !(V.shareSourceLanes && l.source === source) && Math.abs(l.x - xq) < 8 && l.top < topB && l.bot > topA);
+      let found = null;
+      const shared = targetLane[target];
+      if (shared != null && clearOfMarks(shared) && clearOfLanes(shared)) found = shared;
+      const dir = xd >= xp ? -1 : 1;
+      if (found == null && clearOfMarks(xd) && clearOfLanes(xd)) found = xd;
+      for (let xq = xd + 16 * dir; found == null && (dir < 0 ? xq > xp + 8 : xq < xp - 8); xq += 6 * dir) {
+        if (clearOfMarks(xq) && clearOfLanes(xq)) found = xq;
+      }
+      if (V.leastOvershoot) {
+        const lo = Math.min(xp, xd), hi = Math.max(xp, xd);
+        for (let o = 6; found == null && o < W; o += 2) {
+          if (clearOfMarks(lo - o) && clearOfLanes(lo - o)) found = lo - o;
+          else if (clearOfMarks(hi + o) && clearOfLanes(hi + o)) found = hi + o;
+        }
+      }
+      for (let d = 16; found == null && d < W; d += 6) {
+        if (clearOfMarks(xd - d) && clearOfLanes(xd - d)) found = xd - d;
+        else if (clearOfMarks(xd + d) && clearOfLanes(xd + d)) found = xd + d;
+      }
+      if (found == null) { found = xd - 16; blocked.push(what); }
+      if (targetLane[target] == null) targetLane[target] = found;
+      lanes.push({ x: found, top: topA, bot: topB, target: target, source: source });
+      return found;
+    }
+
+    const BH = BAR_H / 2;
+    const outOf = (p) => (info[p].xa != null ? { x: info[p].xa, y: pos[p].yc + 7 } : { x: info[p].xm, y: pos[p].yc + (info[p].mh || R) + 2 });
+    const into = (id) => ({ x: info[id].xm, y: pos[id].yc - (info[id].mh || R) - 3 });
+    const binding = [], extra = [], implied = [];
+    const drawable = (id) => !!(info[id] && info[id].xm != null && !info[id].noDate && pos[id]);
+    const reaches = (from, to, seen = new Set()) => (byId[from].after || []).some((q) => drawable(q) && (q === to || (!seen.has(q) && (seen.add(q), reaches(q, to, seen)))));
+    const isImplied = (p, r) => (r.after || []).some((q) => q !== p && drawable(q) && reaches(q, p));
+    for (const r of rows) {
+      const o = info[r.id];
+      if (!drawable(r.id)) continue;
+      const sets = new Set();
+      for (const b of o.binds) {
+        if (!drawable(b.p) || b.at >= t1 - 2 * DAY || idx[b.p] > idx[r.id]) continue;
+        const atMerge = !r.open && o.merge === b.at;
+        if (atMerge && b.kind !== 'version') continue;
+        const from = b.kind === 'version' ? { x: x(b.at), y: pos[b.p].yc + BH + 2 } : outOf(b.p);
+        const to = atMerge ? into(r.id) : { x: from.x, y: pos[r.id].yc - BH - 3 };
+        binding.push({ r: r, p: b.p, kind: b.kind, at: b.at, xp: from.x, yp: from.y, xd: to.x, yd: to.y, span: idx[r.id] - idx[b.p] });
+        sets.add(b.p);
+        if (isImplied(b.p, r)) implied.push({ from: b.p, to: r.id, kept: true });
+      }
+      for (const p of r.after || []) {
+        if (sets.has(p) || !drawable(p)) continue;
+        const from = outOf(p), to = into(r.id);
+        const binds = o.binds.some((b) => b.p === p && !(r.after || []).some((q) => q !== p && drawable(q) && reaches(q, p) && info[q].avail === b.at));
+        const imp = isImplied(p, r);
+        if (imp) implied.push({ from: p, to: r.id, kept: binds });
+        if (imp && !binds) continue;
+        (V.guessArrows && r.guess && !imp ? binding : extra).push({ r: r, p: p, xp: from.x, yp: from.y, xd: to.x, yd: to.y, span: idx[r.id] - idx[p] });
+      }
+    }
+
+    const nearLine = (xq) => vlines.some((lx) => Math.abs(xq - lx) < 10);
+    const OVERSHOOT = 36;
+    function trunkFor(st, xs, topA, topB, source, xts) {
+      const mids = order.filter((id) => pos[id].top > topA && pos[id].top < topB);
+      const clear = (xq) => xq > 4 && xq < W - 4 && vlines.every((lx) => Math.abs(xq - lx) > V.lineGap)
+        && !mids.some((id) => (occ[id] || []).some(([a, b, kind]) => kind !== 'bar' && xq >= a - 6 && xq <= b + 6)
+          || (words[id] || []).some(([a, b]) => xq >= a - 4 && xq <= b + 4))
+        && !st.lanes.some((l) => l.source !== source && Math.abs(l.x - xq) < 8 && l.top < topB && l.bot > topA)
+        && xts.every((xt) => Math.abs(xs - xq) + Math.abs(xq - xt) - Math.abs(xs - xt) <= OVERSHOOT);
+      const dir = xts.reduce((n, xt) => n + xt, 0) / xts.length >= xs ? 1 : -1;
+      for (let d = 0; d < W; d += 2) for (const xq of d ? [xs + d * dir, xs - d * dir] : [xs]) if (clear(xq)) return xq;
+      return null;
+    }
+    function route(list, st) {
+      list.sort((a, b) => a.span - b.span);
+      for (const L of list) { L.xs = nearLine(L.xp) ? L.xp - V.sidestep : L.xp; L.xt = nearLine(L.xd) ? L.xd - V.sidestep : L.xd; }
+      const runs = [];
+      const run = (ch, key, xa, xb) => { const rn = { ch: ch, key: key, lo: Math.min(xa, xb), hi: Math.max(xa, xb) }; runs.push(rn); return rn; };
+      const bus = {};
+      if (st.overBars) for (const L of list) if (L.span > 1) (bus[L.p] = bus[L.p] || []).push(L);
+      const far = (p) => Math.max(...bus[p].map((L) => pos[L.r.id].top));
+      for (const p of Object.keys(bus).sort((a, b) => far(a) - pos[a].top - (far(b) - pos[b].top))) {
+        const Ls = bus[p];
+        const T = trunkFor(st, Ls[0].xs, pos[p].top, far(p), p, Ls.map((L) => L.xt));
+        if (T == null) continue;
+        for (const L of Ls) L.lane = T;
+        st.lanes.push({ x: T, top: pos[p].top, bot: far(p), target: null, source: p });
+      }
+      for (const L of list) {
+        if (L.span === 1) {
+          if (Math.abs(L.xs - L.xt) >= 2) L.into = run(idx[L.p], 'to:' + L.r.id, L.xs, L.xt);
+        } else {
+          if (L.lane == null) L.lane = laneFor(st, L.xs, L.xt, pos[L.p].top, pos[L.r.id].top, L.p + '->' + L.r.id, L.r.id, L.p);
+          L.out = run(idx[L.p], 'from:' + L.p, L.xs, L.lane);
+          L.into = run(idx[L.r.id] - 1, 'to:' + L.r.id, L.lane, L.xt);
+        }
+      }
+      const SLOTS = [0, -5, 5, -10, 10, -15];
+      const nets = {};
+      for (const rn of runs) {
+        const k = rn.ch + '|' + rn.key;
+        if (nets[k]) { nets[k].lo = Math.min(nets[k].lo, rn.lo); nets[k].hi = Math.max(nets[k].hi, rn.hi); }
+        else nets[k] = { ch: rn.ch, key: rn.key, k: k, lo: rn.lo, hi: rn.hi };
+      }
+      for (const n of Object.values(nets).sort((a, b) => a.lo - b.lo || a.hi - b.hi)) {
+        const taken = st.tracks[n.ch] = st.tracks[n.ch] || [];
+        const same = taken.find((u) => u.key === n.key);
+        let t = same ? same.slot : 0;
+        if (!same) while (taken.some((u) => u.slot === t && u.lo < n.hi + 8 && n.lo < u.hi + 8)) t++;
+        if (t >= SLOTS.length) blocked.push('gap ' + n.ch + ' has more than ' + SLOTS.length + ' tracks');
+        taken.push({ slot: t, key: n.key, lo: n.lo, hi: n.hi });
+        st.y[n.k] = gapMid(+n.ch) + SLOTS[Math.min(t, SLOTS.length - 1)];
+      }
+      const yOf = (rn) => st.y[rn.ch + '|' + rn.key];
+      for (const L of list) {
+        const head = L.xs !== L.xp ? [[L.xp, L.yp], [L.xp, L.yp + 5], [L.xs, L.yp + 5]] : [[L.xp, L.yp]];
+        const tail = L.xt !== L.xd ? [[L.xt, L.yd - 5], [L.xd, L.yd - 5], [L.xd, L.yd]] : [[L.xd, L.yd]];
+        let mid;
+        if (L.span === 1) mid = L.into ? [[L.xs, yOf(L.into)], [L.xt, yOf(L.into)]] : [];
+        else mid = [[L.xs, yOf(L.out)], [L.lane, yOf(L.out)], [L.lane, yOf(L.into)], [L.xt, yOf(L.into)]];
+        L.pts = head.concat(mid, tail);
+      }
+    }
+    const copy = (st) => ({ lanes: st.lanes.slice(), targetLane: Object.assign({}, st.targetLane), y: Object.assign({}, st.y),
+      tracks: Object.fromEntries(Object.entries(st.tracks).map(([k, v]) => [k, v.slice()])) });
+    const fixed = { lanes: [], targetLane: {}, tracks: {}, y: {} };
+    route(binding, fixed);
+    const groups = {};
+    for (const id in pos) {
+      const ch = chainOf(id), list = extra.filter((L) => ch.has(L.p) && ch.has(L.r.id));
+      if (list.length) groups[id] = list.map((L) => Object.assign({}, L));
+    }
+    for (const id in groups) route(groups[id], Object.assign(copy(fixed), { overBars: true }));
+
+    const pathOf = (L) => 'M' + L.pts.map((pt) => pt[0] + ',' + pt[1]).join(' L');
+    const draw = (L, group) => {
+      const r = L.r, p = L.p;
+      const d = pathOf(L);
+      const done = !!byId[p].merged;
+      const g = sv('g', { class: 'pl-link', 'data-from': p, 'data-to': r.id });
+      g.append(sv('path', { d: d, class: 'pl-arrow' + (done ? ' pl-arrow-done' : ''), 'marker-end': done ? 'url(#pl-ah-done)' : 'url(#pl-ah)' }));
+      g.append(sv('path', { d: d, class: 'pl-arrowhit' }));
+      return g;
+    };
+    const arrowsGeom = [], extrasGeom = [];
+    for (const L of binding) { under.append(draw(L, null)); arrowsGeom.push({ from: L.p, to: L.r.id, points: L.pts }); }
+    let clips = 0;
+    const hatches = (list, chain) => {
+      const out = [], seen = new Set();
+      for (const L of list) for (let i = 1; i < L.pts.length; i++) {
+        const [ax, ay] = L.pts[i - 1], [bx, by] = L.pts[i];
+        for (const q of boxes) {
+          if (q.kind !== 'bar' || !chain.has(q.row) || q.row === L.p || q.row === L.r.id) continue;
+          let patch = null;
+          if (Math.abs(ax - bx) < 0.5 && ax > q.x1 && ax < q.x2 && Math.min(ay, by) < q.y2 - 1 && Math.max(ay, by) > q.y1 + 1) patch = [Math.max(q.x1, ax - 5), Math.min(q.x2, ax + 5), q.y1, q.y2];
+          else if (Math.abs(ay - by) < 0.5 && ay > q.y1 && ay < q.y2 && Math.min(ax, bx) < q.x2 - 1 && Math.max(ax, bx) > q.x1 + 1) patch = [Math.max(q.x1, Math.min(ax, bx)), Math.min(q.x2, Math.max(ax, bx)), Math.max(q.y1, ay - 5), Math.min(q.y2, ay + 5)];
+          const key = patch && patch.map(Math.round).join(',');
+          if (!patch || seen.has(key)) continue;
+          seen.add(key);
+          const cid = 'pl-clip-' + (++clips), clip = sv('clipPath', { id: cid });
+          clip.append(sv('rect', { x: q.x1, y: q.y1, width: q.x2 - q.x1, height: q.y2 - q.y1, rx: 4 }));
+          out.push(clip, sv('rect', { x: patch[0], y: patch[2], width: patch[1] - patch[0], height: patch[3] - patch[2], class: 'pl-hatch', 'clip-path': 'url(#' + cid + ')' }));
+        }
+      }
+      return out;
+    };
+    for (const id in groups) {
+      const list = groups[id].slice().sort((a, b) => !!byId[b.p].merged - !!byId[a.p].merged);
+      const gg = sv('g', { class: 'pl-extra', 'data-group': id });
+      for (const L of list) gg.append(sv('path', { d: pathOf(L), class: 'pl-halo' }));
+      gg.append(...hatches(list, chainOf(id)));
+      for (const L of list) { gg.append(draw(L, id)); extrasGeom.push({ group: id, from: L.p, to: L.r.id, points: L.pts }); }
+      over.append(gg);
+    }
+
+    const expected = [], listed = [], nodate = [];
+    for (const r of rows) if (pos[r.id]) {
+      if (info[r.id].noDate) nodate.push(r.id);
+      for (const p of r.after || []) if (pos[p]) expected.push({ from: p, to: r.id });
+      listed.push({ row: r.id, after: (r.after || []).filter((q) => byId[q]) });
+    }
+    lastGeom = { width: W, height: H, arrows: arrowsGeom, extras: extrasGeom, expected: expected, implied: implied, nodate: nodate, listed: listed, boxes: boxes, lines: vlines, blocked: blocked,
+      view: V === CV ? 'concrete' : 'predicted', rail: V === CV ? lastRail : null };
+    root.dataset.geometry = JSON.stringify(lastGeom);
+    const iso = (t) => (t == null ? null : new Date(t).toISOString().slice(0, 10));
+    root.dataset.projection = JSON.stringify(rows.map((r) => {
+      const o = info[r.id];
+      return { id: r.id, guess: !!r.guess, merge: iso(o.merge), avail: iso(o.avail), release: o.merge == null ? null : release(o.merge),
+        uncertain: !!unsure(r.id, info), undated: o.undated || null, binds: o.binds.map((b) => b.p) };
+    }));
+
+    root.dataset.blocked = blocked.join(' ');
+
+    const lineLabel = (t, label) => {
+      const lx = x(t), w = textW(label, 11.5);
+      const blocked = (a, b) => a < 2 || b > W - 4 || vlines.some((v) => v !== lx && a - 3 < v && b + 3 > v);
+      const flip = blocked(lx + 5, lx + 5 + w) && !blocked(lx - 5 - w, lx - 5);
+      svg.append(sv('text', { x: flip ? lx - 5 : lx + 5, y: H - 8, class: 'pl-linelabel', 'text-anchor': flip ? 'end' : 'start' }, label));
+    };
+    lineLabel(today, 'as of ' + short(today));
+    for (const c of V.cuts) lineLabel(c.t, c.label);
+
+    chart.append(svg);
+    if (chartOnly) { paint(); return; }
+    placeRail();
+    if (V === CV) mdBox.textContent = markdown(info);
+    if (refocus) { const f = root.querySelector('.pl-row[data-id="' + refocus + '"] .pl-hit'); if (f) f.focus(); }
+    if (focusId && !root.contains(document.activeElement)) focusId = null;
+    paint();
+  }
+
+  let cardKey = null;
+  function showCard(id) {
+    const r = id && view !== 'predicted' && byId[id] && !byId[id].guess ? byId[id] : null;
+    const pinned = !!r && r.id === selected, key = r ? r.id + (pinned ? ' pinned' : '') : null;
+    if (key !== cardKey) {
+      cardKey = key;
+      detail.replaceChildren();
+      detail.hidden = !r;
+      detail.classList.toggle('is-pinned', pinned);
+      if (r) {
+        const head = el('div', 'd-head');
+        const safe = typeof r.url === 'string' && r.url.indexOf('https://') === 0;
+        const subj = rich(el(safe ? 'a' : 'span', 'subject'), r.subject);
+        if (safe) { subj.href = r.url; subj.target = '_blank'; subj.rel = 'noopener'; }
+        head.append(subj, el('span', 'ver', r.ver));
+        if (pinned) { const close = el('button', 'btn d-close', 'Close'); close.type = 'button'; close.dataset.act = 'close'; head.append(close); }
+        const grid = el('dl', 'd-grid');
+        const item = (k, v, cls) => { const d = el('div', 'd-item' + (cls ? ' ' + cls : '')); d.append(el('dt', '', k), el('dd', '', v)); grid.append(d); };
+        item('Owner', r.owner || 'unassigned');
+        if (r.patches) item('Reviewed-by', rbText(r).replace(/\n/g, ' '));
+        if (r.note) item('Notes', r.note, 'd-notes');
+        detail.append(head, grid);
+      }
+    }
+    if (r) placeCard(r.id);
+  }
+  const SIDE_MIN = 280, SIDE_MAX = 440, SIDE_GAP = 10, CARD_GAP = 12;
+  function placeCard(id) {
+    const c = root.getBoundingClientRect(), room = document.documentElement.clientWidth - c.right - 2 * SIDE_GAP;
+    const side = room >= SIDE_MIN;
+    detail.classList.toggle('at-side', side);
+    if (side) {
+      const top = Math.max(SIDE_GAP, c.top);
+      Object.assign(detail.style, { left: c.right + SIDE_GAP + 'px', top: top + 'px', width: Math.min(room, SIDE_MAX) + 'px', maxHeight: window.innerHeight - top - SIDE_GAP + 'px' });
+      detail.classList.remove('at-top');
+      return;
+    }
+    Object.assign(detail.style, { left: '', top: '', width: '', maxHeight: '' });
+    const lab = root.querySelector('.pl-label[data-id="' + id + '"]');
+    if (!lab) return;
+    const vh = window.innerHeight, h = detail.getBoundingClientRect().height, chain = chainOf(id);
+    const hides = (a, b) => {
+      let self = 0, n = 0;
+      for (const e of root.querySelectorAll('.pl-label[data-id]')) {
+        if (!chain.has(e.dataset.id)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.bottom - 6 > a && r.top + 6 < b) { n++; if (e.dataset.id === id) self = 1; }
+      }
+      return [self, n];
+    };
+    const atBottom = hides(vh - CARD_GAP - h, vh - CARD_GAP), atTop = hides(CARD_GAP, CARD_GAP + h);
+    const b = lab.getBoundingClientRect(), lower = (b.top + b.bottom) / 2 > vh / 2;
+    detail.classList.toggle('at-top', atTop[0] !== atBottom[0] ? atTop[0] < atBottom[0] : atTop[1] !== atBottom[1] ? atTop[1] < atBottom[1] : lower);
+  }
+  const replaceCard = () => { if (cardKey) placeCard(cardKey.split(' ')[0]); };
+  window.addEventListener('scroll', replaceCard, { passive: true });
+  window.addEventListener('resize', replaceCard);
+
+  const legendP = document.getElementById('legend-p');
+  let view = 'concrete';
+  function syncControls() {
+    const pred = view === 'predicted';
+    legendP.hidden = !pred;
+    undo.hidden = !(Object.keys(slip).length || (PV && Object.keys(PV.slip).length));
+  }
+
+  function showTip(text, cx, cy) {
+    tip.textContent = text; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    let left = cx + 14, top = cy + 16;
+    if (left + w > vw - 8) left = Math.max(8, cx - w - 14);
+    if (top + h > vh - 8) top = Math.max(8, cy - h - 12);
+    tip.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+  }
+  function hideTip() { tip.hidden = true; }
+  const HOVER_GRACE = 120;
+  let pointId = null, focusId = null, leaveTimer = 0;
+  const anchor = () => (drag && drag.moved ? drag.id : pointId || focusId || selected);
+  function showExtras() {
+    const id = anchor();
+    for (const g of root.querySelectorAll('.pl-extra')) {
+      const onPath = lastPath && g.classList.contains('pl-rail-hot') && g.dataset.group === lastPath.id;
+      g.classList.toggle('is-on', !!id && g.dataset.group === id && !onPath);
+    }
+  }
+  function paint() {
+    const id = anchor(), on = id && byId[id] && lastInfo && cur ? id : null;
+    const path = lastPath = on ? taskPath(on, lastInfo, cur.rows) : null;
+    const chain = on ? chainOf(on) : null;
+    const offRow = (x) => !!chain && !chain.has(x);
+    const offLink = (a, b) => offRow(a) || offRow(b);
+    for (const e of root.querySelectorAll('.pl-label[data-id], g.pl-row[data-id], g.pl-marks[data-id]')) {
+      const x = e.dataset.id, pc = path && path.cls[x], off = !!offRow(x);
+      e.classList.toggle('is-dim', off);
+      if (e.classList.contains('pl-label')) {
+        e.classList.toggle('pl-path-up', pc === 'up' || pc === 'drive-up');
+        e.classList.toggle('pl-path-self', pc === 'self');
+      } else if (e.classList.contains('pl-marks')) e.classList.toggle('pl-drive', !!(path && path.strong(x)));
+    }
+    for (const g of root.querySelectorAll('g.pl-link')) {
+      const a = g.dataset.from, b = g.dataset.to, own = !!g.closest('.pl-extra'), off = !own && !!offLink(a, b);
+      g.classList.toggle('is-dim', off);
+      g.firstChild.classList.toggle('pl-arrow-drive', !!(path && path.edges.has(a + '>' + b)));
+    }
+    for (const e of root.querySelectorAll('.pl-rail [data-p]')) {
+      const a = e.dataset.p, ds = e.dataset.d.split(' '), off = ds.every((b) => offLink(a, b));
+      e.classList.toggle('is-dim', off);
+      if (e.classList.contains('pl-rail-line')) e.classList.toggle('pl-rail-drive', !!path && ds.some((b) => path.edges.has(a + '>' + b)));
+    }
+    showExtras();
+    showCard(on);
+  }
+  const pointAt = (id) => { clearTimeout(leaveTimer); leaveTimer = 0; if (id !== pointId) { pointId = id; paint(); } };
+  const pointAway = () => { if (pointId && !leaveTimer) leaveTimer = setTimeout(() => { leaveTimer = 0; pointId = null; paint(); }, HOVER_GRACE); };
+  root.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch' || (drag && drag.moved)) return;
+    if (e.target.closest('.pl-link')) { clearTimeout(leaveTimer); leaveTimer = 0; return; }
+    const t = e.target.closest('[data-id]');
+    if (t && !t.matches('g.pl-row') && !e.target.closest('.pl-seg')) pointAt(t.dataset.id); else pointAway();
+  });
+  root.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') pointAway(); });
+  const focusTo = (id) => { if (id !== focusId) { focusId = id; paint(); } };
+  root.addEventListener('focusin', (e) => { const t = e.target.closest('[data-id]'); focusTo(t && e.target.matches(':focus-visible') ? t.dataset.id : null); });
+  root.addEventListener('focusout', (e) => { if (!(e.relatedTarget && root.contains(e.relatedTarget))) focusTo(null); });
+  const tipOf = (t) => (t && t.closest ? t.closest('[data-tip]') : null);
+  const dragging = () => drag && drag.moved;
+  document.addEventListener('pointerover', (e) => { if (dragging()) return; const t = tipOf(e.target); if (t) showTip(t.dataset.tip, e.clientX, e.clientY); else hideTip(); });
+  document.addEventListener('pointermove', (e) => { if (dragging() || tip.hidden || e.pointerType === 'touch') return; const t = tipOf(e.target); if (t) showTip(t.dataset.tip, e.clientX, e.clientY); });
+  document.addEventListener('pointerout', (e) => { if (dragging()) return; if (!tipOf(e.relatedTarget)) hideTip(); });
+
+  const page = document.querySelector('.page');
+  let frame = 0;
+  root.addEventListener('pointerdown', (e) => {
+    if (e.button || !e.target.closest) return;
+    const h = e.target.closest('.pl-drag') || (e.pointerType === 'mouse' ? e.target.closest('.pl-dragrow') : null);
+    if (!h) return;
+    const id = h.closest('[data-id]').dataset.id;
+    drag = { id: id, pointer: e.pointerId, x0: e.clientX, x: e.clientX, y: e.clientY, dx: 0, moved: false, start: cur.slip[id] || 0 };
+    e.preventDefault();
+  });
+  const dragFrame = () => {
+    frame = 0;
+    const svg = drag && root.querySelector('.pl-chart svg');
+    if (!svg) return;
+    const b = svg.getBoundingClientRect(), first = !drag.moved;
+    if (first) {
+      drag.moved = true;
+      page.classList.add('is-dragging');
+      try { root.setPointerCapture(drag.pointer); } catch (err) {  }
+    }
+    drag.dx = drag.x - drag.x0;
+    const V = cur, days = Math.max(0, drag.start + (drag.dx / b.width) * ((V.t1 - V.t0) / DAY));
+    if (days > 0.05) V.slip[drag.id] = days; else delete V.slip[drag.id];
+    render(null, !first);
+    const o = lastInfo[drag.id], weeks = Math.round(days / 7);
+    const text = name(byId[drag.id]) + '\n' + (weeks ? 'Pushed by ' + plural(weeks, 'week') + ': ' : 'Earliest path: ')
+      + (o.merge == null ? 'no date.' : 'week of ' + short(weekOf(o.merge)) + ', ' + (V.release(o.merge) === 'later' ? 'later' : 'Linux ' + V.release(o.merge)) + '.')
+      + (o.blocker ? '\nHeld until ' + name(byId[o.blocker]) + ' is merged.' : '');
+    showTip(text, drag.x, drag.y);
+  };
+  window.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (!drag.moved && Math.abs(drag.x - drag.x0) < 4) return;
+    if (!frame) frame = requestAnimationFrame(dragFrame);
+  });
+  const endDrag = (e) => {
+    if (!drag || (e && e.pointerId !== drag.pointer)) return;
+    if (frame) { cancelAnimationFrame(frame); dragFrame(); }
+    const d = drag;
+    drag = null;
+    page.classList.remove('is-dragging');
+    if (!d.moved) return;
+    try { root.releasePointerCapture(d.pointer); } catch (err) {  }
+    { const sl = cur.slip, weeks = Math.round((sl[d.id] || 0) / 7); if (weeks) sl[d.id] = weeks * 7; else delete sl[d.id]; }
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+    hideTip();
+    render();
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('scroll', hideTip, true);
+
+  function select(id, refocus) {
+    selected = id && byId[id] && id !== selected ? id : null;
+    if (view !== 'predicted') try { history.replaceState(null, '', selected ? '#' + selected : location.pathname + location.search); } catch (err) {  }
+    render(refocus ? selected : null);
+  }
+
+  root.addEventListener('click', (e) => {
+    if (suppressClick) { suppressClick = false; return; }
+    if (e.target.closest('a')) return;
+    const hit = e.target.closest('[data-id]');
+    select(hit ? hit.dataset.id : null);
+  });
+  root.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pl-hit')) {
+      e.preventDefault();
+      select(e.target.closest('[data-id]').dataset.id, true);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    hideTip();
+    if (selected) { selected = null; render(); }
+  });
+  detail.addEventListener('click', (e) => { if (selected && e.target.closest('[data-act="close"]')) select(null); });
+  undo.addEventListener('click', () => { for (const k in slip) delete slip[k]; if (PV) for (const k in PV.slip) delete PV.slip[k]; render(); });
+
+  const hash = location.hash.slice(1);
+  if (hash === 'export' || hash === 'export-predicted') document.querySelector('.page').classList.add('export');
+  if (PV && (hash === 'predicted' || hash === 'export-predicted' || hash === 'all-predicted')) view = 'predicted';
+  if (hash === 'all' || hash === 'all-predicted') for (const k in shown) shown[k] = true;
+  if (byId[hash]) selected = hash;
+  render();
+  if (document.fonts) {
+    const again = () => { if (!drag) render(); };
+    document.fonts.addEventListener('loadingdone', again);
+    document.fonts.ready.then(again);
+  }
+  if (window.ResizeObserver) {
+    let queued = false;
+    new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const chart = root.querySelector('.pl-chart');
+        if (chart && Math.max(620, Math.floor(chart.clientWidth)) !== drawn) render();
+      });
+    }).observe(root);
+  }
+})();
+</script>
+</html>

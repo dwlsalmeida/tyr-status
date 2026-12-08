@@ -1,4 +1,4 @@
-# Tyr status
+# Tyr upstream status
 
 The landing order of the patch series for Tyr, the Rust driver for Arm Mali
 GPUs, and the Rust kernel abstractions it needs:
